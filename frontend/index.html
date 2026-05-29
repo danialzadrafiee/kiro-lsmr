@@ -39,7 +39,72 @@
       <p id="question-label" class="text-tmuted text-sm font-mono mt-1">Loading market…</p>
     </div>
     <div class="flex items-center gap-3">
+      <button onclick="toggleDeploy()" class="px-3 py-1 rounded-full text-xs font-bold bg-adm/10 text-adm border border-adm/30 hover:bg-adm/20 transition">⚙ Deploy</button>
       <div id="status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-adm/20 text-adm border border-adm/30">● CONNECTING</div>
+    </div>
+  </div>
+
+  <!-- ── DEPLOY PANEL ───────────────────────────────────────────── -->
+  <div id="deploy-panel" class="hidden bg-panel border-2 border-adm/40 rounded-xl p-6 glow-adm">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-sm font-black uppercase tracking-widest text-adm flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-adm inline-block animate-pulse"></span> Deploy New Market
+      </h2>
+      <button onclick="toggleDeploy()" class="text-tmuted hover:text-white text-lg leading-none">✕</button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Left: config inputs -->
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs uppercase text-tmuted font-bold mb-2">Market Question</label>
+          <input id="dep-question" type="text" value="Will SpaceX reach Mars by 2028?"
+            class="w-full bg-bg border border-border rounded-lg px-4 py-3 font-mono text-sm outline-none focus:border-adm transition-colors"/>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs uppercase text-tmuted font-bold mb-2">Max Liability (tokens)</label>
+            <input id="dep-liability" type="number" value="500" min="1"
+              class="w-full bg-bg border border-border rounded-lg px-4 py-3 font-mono text-sm outline-none focus:border-adm transition-colors"/>
+          </div>
+          <div>
+            <label class="block text-xs uppercase text-tmuted font-bold mb-2">Fee Rate (%)</label>
+            <input id="dep-fee" type="number" value="2" min="0" max="99" step="0.1"
+              class="w-full bg-bg border border-border rounded-lg px-4 py-3 font-mono text-sm outline-none focus:border-adm transition-colors"/>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs uppercase text-tmuted font-bold mb-2">Mint Amount per Account (tokens)</label>
+          <input id="dep-mint" type="number" value="10000" min="1"
+            class="w-full bg-bg border border-border rounded-lg px-4 py-3 font-mono text-sm outline-none focus:border-adm transition-colors"/>
+        </div>
+        <div>
+          <label class="block text-xs uppercase text-tmuted font-bold mb-2">Hardhat Node RPC</label>
+          <input id="dep-rpc" type="text" value="http://127.0.0.1:8545"
+            class="w-full bg-bg border border-border rounded-lg px-4 py-3 font-mono text-sm outline-none focus:border-adm transition-colors"/>
+        </div>
+        <button onclick="runDeploy()" id="dep-btn"
+          class="w-full bg-adm hover:opacity-80 text-white font-black py-3 rounded-lg transition text-sm tracking-wide">
+          🚀 DEPLOY MARKET
+        </button>
+      </div>
+
+      <!-- Right: deploy log + result -->
+      <div class="flex flex-col gap-3">
+        <div class="bg-bg border border-border rounded-xl flex-1 min-h-[220px] overflow-y-auto scrollbar-hide p-3 font-mono text-[11px] leading-relaxed" id="dep-log">
+          <div class="text-tmuted italic opacity-50 text-center mt-8">Deploy log will appear here…</div>
+        </div>
+        <div id="dep-result" class="hidden bg-[#002b1b]/60 border border-yes/30 rounded-xl p-4 font-mono text-[11px] space-y-1.5">
+          <div class="text-yes font-bold mb-2">✅ Deployment Successful</div>
+          <div class="flex justify-between"><span class="text-tmuted">Token:</span><span id="dep-res-token" class="text-white truncate ml-2"></span></div>
+          <div class="flex justify-between"><span class="text-tmuted">Market:</span><span id="dep-res-market" class="text-white truncate ml-2"></span></div>
+          <div class="flex justify-between"><span class="text-tmuted">Liability:</span><span id="dep-res-liability" class="text-adm"></span></div>
+          <div class="flex justify-between"><span class="text-tmuted">Fee:</span><span id="dep-res-fee" class="text-adm"></span></div>
+          <button onclick="loadDeployedMarket()" class="w-full mt-3 bg-yes/20 hover:bg-yes/30 border border-yes/40 text-yes font-bold py-2 rounded-lg transition text-xs">
+            ↩ Load This Market
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -234,6 +299,141 @@ let chartInstance;
 let chartLabels = ['Genesis'], chartYes = [0.5], chartNo = [0.5];
 const WAD = BigInt("1000000000000000000"); // 1e18
 
+// ── Deploy Panel ─────────────────────────────────────────────
+let deployedCfg = null; // holds result of a GUI deploy
+
+function toggleDeploy() {
+  document.getElementById('deploy-panel').classList.toggle('hidden');
+}
+
+function depLog(msg, cls = 'text-tmuted') {
+  const box = document.getElementById('dep-log');
+  const placeholder = box.querySelector('.italic');
+  if (placeholder) placeholder.remove();
+  const div = document.createElement('div');
+  div.innerHTML = `<span class="${cls}">${msg}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function runDeploy() {
+  const btn = document.getElementById('dep-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Deploying…';
+  document.getElementById('dep-result').classList.add('hidden');
+  document.getElementById('dep-log').innerHTML = '';
+
+  try {
+    const rpc        = document.getElementById('dep-rpc').value.trim();
+    const question   = document.getElementById('dep-question').value.trim();
+    const liabilityN = parseFloat(document.getElementById('dep-liability').value);
+    const feeN       = parseFloat(document.getElementById('dep-fee').value);
+    const mintN      = parseFloat(document.getElementById('dep-mint').value);
+
+    if (!question)       throw new Error('Question cannot be empty');
+    if (liabilityN <= 0) throw new Error('Liability must be > 0');
+    if (feeN < 0 || feeN >= 100) throw new Error('Fee must be 0–99%');
+    if (mintN <= 0)      throw new Error('Mint amount must be > 0');
+
+    const liability = ethers.parseEther(liabilityN.toString());
+    const feeRate   = ethers.parseEther((feeN / 100).toString());
+    const mintAmt   = ethers.parseEther(mintN.toString());
+
+    depLog('🔌 Connecting to ' + rpc + '…', 'text-tmuted');
+    const prov = new ethers.JsonRpcProvider(rpc);
+    const accounts = await prov.listAccounts();
+    if (accounts.length < 4) throw new Error('Need at least 4 Hardhat accounts');
+
+    const [admin, alice, bob, charlie] = accounts;
+    depLog(`👤 Admin: ${admin.address}`, 'text-adm');
+
+    // ── 1. Deploy MockToken ──────────────────────────────────
+    depLog('📦 Deploying MockToken…', 'text-tmuted');
+    const tokenArtifact = await fetchArtifact('MockToken');
+    const tokenFactory  = new ethers.ContractFactory(tokenArtifact.abi, tokenArtifact.bytecode, admin);
+    const token = await tokenFactory.deploy();
+    await token.waitForDeployment();
+    const tokenAddr = await token.getAddress();
+    depLog(`✅ MockToken: ${tokenAddr}`, 'text-yes');
+
+    // ── 2. Mint tokens ───────────────────────────────────────
+    depLog('🪙 Minting tokens to 4 accounts…', 'text-tmuted');
+    for (const signer of [admin, alice, bob, charlie]) {
+      const tx = await token.connect(signer).mint(mintAmt);
+      await tx.wait();
+    }
+    depLog(`✅ Minted ${mintN.toLocaleString()} tokens each`, 'text-yes');
+
+    // ── 3. Pre-compute market address & approve ──────────────
+    depLog('🔑 Approving admin deposit…', 'text-tmuted');
+    const currentNonce = await prov.getTransactionCount(admin.address);
+    const marketAddr = ethers.getCreateAddress({ from: admin.address, nonce: currentNonce + 1 });
+    depLog(`📍 Predicted market address: ${marketAddr}`, 'text-tmuted');
+    const approveTx = await token.connect(admin).approve(marketAddr, liability);
+    await approveTx.wait();
+    depLog('✅ Approval confirmed', 'text-yes');
+
+    // ── 4. Deploy LMSRMarket ─────────────────────────────────
+    depLog('🏗 Deploying LMSRMarket…', 'text-tmuted');
+    const marketArtifact = await fetchArtifact('LMSRMarket');
+    const marketFactory  = new ethers.ContractFactory(marketArtifact.abi, marketArtifact.bytecode, admin);
+    const market = await marketFactory.deploy(tokenAddr, liability, feeRate, question);
+    await market.waitForDeployment();
+    const actualMarketAddr = await market.getAddress();
+    depLog(`✅ LMSRMarket: ${actualMarketAddr}`, 'text-yes');
+
+    if (actualMarketAddr.toLowerCase() !== marketAddr.toLowerCase()) {
+      depLog('⚠️ Address mismatch — approval may have failed. Check allowance.', 'text-yellow-400');
+    }
+
+    // ── 5. Build config ──────────────────────────────────────
+    deployedCfg = {
+      tokenAddress:  tokenAddr,
+      marketAddress: actualMarketAddr,
+      tokenABI:      tokenArtifact.abi,
+      marketABI:     marketArtifact.abi,
+      accounts: {
+        admin:   admin.address,
+        alice:   alice.address,
+        bob:     bob.address,
+        charlie: charlie.address,
+      }
+    };
+
+    depLog('', '');
+    depLog('🎉 All done! Click "Load This Market" to start trading.', 'text-adm font-bold');
+
+    // Show result card
+    document.getElementById('dep-res-token').textContent    = tokenAddr;
+    document.getElementById('dep-res-market').textContent   = actualMarketAddr;
+    document.getElementById('dep-res-liability').textContent = liabilityN + ' tokens';
+    document.getElementById('dep-res-fee').textContent       = feeN + '%';
+    document.getElementById('dep-result').classList.remove('hidden');
+
+  } catch(e) {
+    depLog('❌ ' + (e.reason || e.message || String(e)), 'text-red-400 font-bold');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚀 DEPLOY MARKET';
+  }
+}
+
+async function fetchArtifact(contractName) {
+  // Served via the /artifacts/ route in serve.js
+  const p = `/artifacts/contracts/LMSRMarket.sol/${contractName}.json`;
+  const res = await fetch(p);
+  if (res.ok) return await res.json();
+  throw new Error(`Could not load artifact for ${contractName}. Make sure you ran "npx hardhat compile" first.`);
+}
+
+async function loadDeployedMarket() {
+  if (!deployedCfg) return;
+  cfg = deployedCfg;
+  document.getElementById('deploy-panel').classList.add('hidden');
+  log('🔄 Loading newly deployed market…', 'text-adm');
+  await connect();
+}
+
 // ── Boot ────────────────────────────────────────────────────
 window.addEventListener('load', async () => {
   try {
@@ -247,7 +447,14 @@ window.addEventListener('load', async () => {
 });
 
 async function connect() {
-  provider = new ethers.JsonRpcProvider('http://127.0.0.1:8545');
+  const rpc = (document.getElementById('dep-rpc') && document.getElementById('dep-rpc').value.trim())
+              || 'http://127.0.0.1:8545';
+  provider = new ethers.JsonRpcProvider(rpc);
+  // Reset chart data on reconnect
+  chartLabels.length = 1; chartLabels[0] = 'Genesis';
+  chartYes.length = 1;    chartYes[0] = 0.5;
+  chartNo.length  = 1;    chartNo[0]  = 0.5;
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
   // Use provider's signers (Hardhat accounts)
   signers = await Promise.all(
     Object.entries(cfg.accounts).map(async ([name, addr]) => {

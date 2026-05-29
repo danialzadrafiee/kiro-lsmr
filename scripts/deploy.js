@@ -24,11 +24,13 @@ async function main() {
   const feeRate   = ethers.parseEther("0.02");  // 2% fee
   const question  = "Will SpaceX reach Mars by 2028?";
 
-  // Admin approves first
+  // Pre-compute the market address BEFORE sending the approve tx.
+  // The approve tx will consume nonce N, so the deploy tx uses nonce N+1.
   const Market = await ethers.getContractFactory("LMSRMarket");
+  const currentNonce = await ethers.provider.getTransactionCount(admin.address);
   const marketAddr = ethers.getCreateAddress({
     from: admin.address,
-    nonce: await ethers.provider.getTransactionCount(admin.address)
+    nonce: currentNonce + 1   // deploy tx is one nonce after the approve tx
   });
   await token.connect(admin).approve(marketAddr, liability);
 
