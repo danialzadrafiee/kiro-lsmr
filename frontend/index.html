@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>LMSR Market Terminal</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -11,105 +11,49 @@
   <script>
     tailwind.config = {
       theme: { extend: {
-        fontFamily: { sans: ['Inter','sans-serif'], mono: ['JetBrains Mono','monospace'] },
+        fontFamily: { sans:['Inter','sans-serif'], mono:['JetBrains Mono','monospace'] },
         colors: {
-          bg: '#030303', panel: '#0f0f13', border: '#22222a', card: '#16161b',
-          yes: '#00e676', no: '#ff1744', adm: '#6d28d9',
-          tmain: '#f8fafc', tmuted: '#94a3b8'
+          bg:'#030303', panel:'#0f0f13', border:'#22222a', card:'#16161b',
+          yes:'#00e676', no:'#ff1744', adm:'#6d28d9', tmain:'#f8fafc', tmuted:'#94a3b8'
         }
       }}
     }
   </script>
   <style>
-    body{background:#030303;color:#f8fafc;font-family:'Inter',sans-serif;}
-    .glow-adm{box-shadow:0 0 30px rgba(109,40,217,.25);}
-    .glow-yes{box-shadow:0 0 20px rgba(0,230,118,.15);}
-    .glow-no {box-shadow:0 0 20px rgba(255,23,68,.15);}
-    .scrollbar-hide::-webkit-scrollbar{display:none;}
-    select,input{color-scheme:dark;}
+    body { background:#030303; color:#f8fafc; font-family:'Inter',sans-serif; }
+    .glow-yes { box-shadow:0 0 20px rgba(0,230,118,.15); }
+    .glow-no  { box-shadow:0 0 20px rgba(255,23,68,.15); }
+    .scrollbar-hide::-webkit-scrollbar { display:none; }
+    select, input { color-scheme:dark; }
   </style>
 </head>
 <body class="min-h-screen">
-<div id="app" class="max-w-[1400px] mx-auto p-4 py-8 space-y-6">
+<div class="max-w-[1400px] mx-auto p-4 py-8 space-y-6">
 
-  <!-- ── HEADER ─────────────────────────────────────────────────── -->
+  <!-- HEADER -->
   <div class="flex items-center justify-between border-b border-border pb-4">
     <div>
       <h1 class="text-3xl font-black tracking-tight">LMSR <span class="text-adm">Market</span> Terminal</h1>
-      <p id="question-label" class="text-tmuted text-sm font-mono mt-1">Loading market…</p>
+      <p id="question-label" class="text-tmuted text-sm font-mono mt-1">Loading…</p>
     </div>
     <div class="flex items-center gap-3">
-      <button onclick="toggleDeploy()" class="px-3 py-1 rounded-full text-xs font-bold bg-adm/10 text-adm border border-adm/30 hover:bg-adm/20 transition">⚙ Deploy</button>
+      <a href="admin.html" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-border text-tmuted hover:text-white hover:border-adm transition">
+        ⚙ Admin Panel
+      </a>
       <div id="status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-adm/20 text-adm border border-adm/30">● CONNECTING</div>
     </div>
   </div>
 
-  <!-- ── DEPLOY PANEL ───────────────────────────────────────────── -->
-  <div id="deploy-panel" class="hidden bg-panel border-2 border-adm/40 rounded-xl p-6 glow-adm">
-    <div class="flex items-center justify-between mb-5">
-      <h2 class="text-sm font-black uppercase tracking-widest text-adm flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-adm inline-block animate-pulse"></span> Deploy New Market
-      </h2>
-      <button onclick="toggleDeploy()" class="text-tmuted hover:text-white text-lg leading-none">✕</button>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <!-- Left: config inputs -->
-      <div class="space-y-4">
-        <div>
-          <label class="block text-xs uppercase text-tmuted font-bold mb-2">Market Question</label>
-          <input id="dep-question" type="text" value="Will SpaceX reach Mars by 2028?"
-            class="w-full bg-bg border border-border rounded-lg px-4 py-3 font-mono text-sm outline-none focus:border-adm transition-colors"/>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs uppercase text-tmuted font-bold mb-2">Max Liability (tokens)</label>
-            <input id="dep-liability" type="number" value="500" min="1"
-              class="w-full bg-bg border border-border rounded-lg px-4 py-3 font-mono text-sm outline-none focus:border-adm transition-colors"/>
-          </div>
-          <div>
-            <label class="block text-xs uppercase text-tmuted font-bold mb-2">Fee Rate (%)</label>
-            <input id="dep-fee" type="number" value="2" min="0" max="99" step="0.1"
-              class="w-full bg-bg border border-border rounded-lg px-4 py-3 font-mono text-sm outline-none focus:border-adm transition-colors"/>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs uppercase text-tmuted font-bold mb-2">Mint Amount per Account (tokens)</label>
-          <input id="dep-mint" type="number" value="10000" min="1"
-            class="w-full bg-bg border border-border rounded-lg px-4 py-3 font-mono text-sm outline-none focus:border-adm transition-colors"/>
-        </div>
-        <div>
-          <label class="block text-xs uppercase text-tmuted font-bold mb-2">Hardhat Node RPC</label>
-          <input id="dep-rpc" type="text" value="http://127.0.0.1:8545"
-            class="w-full bg-bg border border-border rounded-lg px-4 py-3 font-mono text-sm outline-none focus:border-adm transition-colors"/>
-        </div>
-        <button onclick="runDeploy()" id="dep-btn"
-          class="w-full bg-adm hover:opacity-80 text-white font-black py-3 rounded-lg transition text-sm tracking-wide">
-          🚀 DEPLOY MARKET
-        </button>
-      </div>
-
-      <!-- Right: deploy log + result -->
-      <div class="flex flex-col gap-3">
-        <div class="bg-bg border border-border rounded-xl flex-1 min-h-[220px] overflow-y-auto scrollbar-hide p-3 font-mono text-[11px] leading-relaxed" id="dep-log">
-          <div class="text-tmuted italic opacity-50 text-center mt-8">Deploy log will appear here…</div>
-        </div>
-        <div id="dep-result" class="hidden bg-[#002b1b]/60 border border-yes/30 rounded-xl p-4 font-mono text-[11px] space-y-1.5">
-          <div class="text-yes font-bold mb-2">✅ Deployment Successful</div>
-          <div class="flex justify-between"><span class="text-tmuted">Token:</span><span id="dep-res-token" class="text-white truncate ml-2"></span></div>
-          <div class="flex justify-between"><span class="text-tmuted">Market:</span><span id="dep-res-market" class="text-white truncate ml-2"></span></div>
-          <div class="flex justify-between"><span class="text-tmuted">Liability:</span><span id="dep-res-liability" class="text-adm"></span></div>
-          <div class="flex justify-between"><span class="text-tmuted">Fee:</span><span id="dep-res-fee" class="text-adm"></span></div>
-          <button onclick="loadDeployedMarket()" class="w-full mt-3 bg-yes/20 hover:bg-yes/30 border border-yes/40 text-yes font-bold py-2 rounded-lg transition text-xs">
-            ↩ Load This Market
-          </button>
-        </div>
-      </div>
-    </div>
+  <!-- MARKET SELECTOR -->
+  <div class="bg-panel border border-border rounded-xl p-4 flex items-center gap-4">
+    <label class="text-xs font-bold uppercase text-tmuted shrink-0">Active Market</label>
+    <select id="sel-market" class="flex-1 bg-bg border border-border text-white rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-adm">
+      <option>Loading markets…</option>
+    </select>
+    <button onclick="loadMarket()" class="px-4 py-2 bg-adm hover:opacity-80 text-white font-bold rounded-lg text-xs transition">Load</button>
   </div>
 
-
-  <!-- ── STAT CARDS ─────────────────────────────────────────────── -->
+  <!-- STAT CARDS -->
   <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
     <div class="bg-panel border border-border rounded-xl p-4">
       <div class="text-[10px] text-tmuted uppercase tracking-widest mb-1">Max Liability</div>
@@ -133,22 +77,22 @@
     </div>
   </div>
 
-  <!-- ── MAIN GRID ──────────────────────────────────────────────── -->
+  <!-- MAIN GRID -->
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
     <!-- LEFT: chart + trade desk -->
     <div class="lg:col-span-8 space-y-6">
 
-      <!-- Chart + price bar -->
+      <!-- Price Chart -->
       <div class="bg-panel border border-border rounded-xl p-6">
         <div class="flex justify-between items-center mb-4">
           <div class="flex gap-6 font-mono text-sm">
             <span class="text-yes font-bold">YES <span id="px-yes">0.500</span></span>
-            <span class="text-no font-bold">NO <span id="px-no">0.500</span></span>
+            <span class="text-no  font-bold">NO  <span id="px-no">0.500</span></span>
           </div>
-          <div class="text-xs text-tmuted font-mono">Tx: <span id="tx-count">0</span></div>
+          <div class="text-xs text-tmuted font-mono">Txs: <span id="tx-count">0</span></div>
         </div>
-        <div class="h-56"><canvas id="priceChart"></canvas></div>
+        <div class="h-52"><canvas id="priceChart"></canvas></div>
         <div class="mt-4">
           <div class="w-full bg-bg h-3 rounded-full overflow-hidden flex border border-border">
             <div id="bar-yes" class="bg-yes transition-all duration-500" style="width:50%"></div>
@@ -163,13 +107,11 @@
           <span class="w-2 h-2 rounded-full bg-blue-500 inline-block"></span> Execution Desk
         </h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-          <!-- Inputs -->
           <div class="space-y-4">
             <div>
               <label class="block text-xs uppercase text-tmuted font-bold mb-2">Acting Account</label>
               <select id="sel-account" class="w-full bg-bg border border-border text-white rounded-lg px-3 py-3 text-sm outline-none focus:border-adm font-mono">
-                <option value="0">Loading…</option>
+                <option>Loading…</option>
               </select>
             </div>
             <div>
@@ -187,34 +129,31 @@
               </select>
             </div>
           </div>
-
-          <!-- Preview + Buttons -->
           <div class="space-y-4">
             <div class="bg-bg border border-border rounded-xl p-4">
               <div class="text-[10px] font-bold text-tmuted uppercase tracking-widest mb-3">Live Preview (BUY YES)</div>
               <div class="font-mono text-xs space-y-2 border-b border-border pb-3 mb-3">
-                <div class="flex justify-between"><span>Avg Price:</span><span id="prev-avgpx" class="text-white">—</span></div>
-                <div class="flex justify-between"><span>Slippage:</span><span id="prev-slip" class="text-yes">—</span></div>
-                <div class="flex justify-between"><span>Fee:</span><span id="prev-fee" class="text-white">—</span></div>
+                <div class="flex justify-between"><span>Avg Price:</span><span id="prev-avgpx">—</span></div>
+                <div class="flex justify-between"><span>Fee:</span><span id="prev-fee">—</span></div>
               </div>
               <div class="flex justify-between font-mono text-sm font-bold">
                 <span>Total Cost:</span><span id="prev-cost" class="text-adm">—</span>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <button onclick="trade('YES','BUY')"  class="bg-yes hover:opacity-80 text-black font-black py-3 rounded-lg transition">BUY YES</button>
-              <button onclick="trade('NO','BUY')"   class="bg-no  hover:opacity-80 text-white font-black py-3 rounded-lg transition">BUY NO</button>
+              <button onclick="trade(true,true)"  class="bg-yes hover:opacity-80 text-black font-black py-3 rounded-lg transition">BUY YES</button>
+              <button onclick="trade(false,true)"  class="bg-no  hover:opacity-80 text-white font-black py-3 rounded-lg transition">BUY NO</button>
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <button onclick="trade('YES','SELL')" class="border border-border hover:border-yes text-tmuted hover:text-yes py-2 rounded-lg text-xs font-bold transition">SELL YES</button>
-              <button onclick="trade('NO','SELL')"  class="border border-border hover:border-no  text-tmuted hover:text-no  py-2 rounded-lg text-xs font-bold transition">SELL NO</button>
+              <button onclick="trade(true,false)" class="border border-border hover:border-yes text-tmuted hover:text-yes py-2 rounded-lg text-xs font-bold transition">SELL YES</button>
+              <button onclick="trade(false,false)" class="border border-border hover:border-no  text-tmuted hover:text-no  py-2 rounded-lg text-xs font-bold transition">SELL NO</button>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Resolve (admin only) -->
-      <div id="resolve-panel" class="bg-panel border border-adm/30 rounded-xl p-5 hidden">
+      <div id="resolve-panel" class="hidden bg-panel border border-adm/30 rounded-xl p-5">
         <h3 class="text-xs font-bold uppercase tracking-widest text-adm mb-4 flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-adm inline-block"></span> Admin: Resolve Market
         </h3>
@@ -224,14 +163,14 @@
         </div>
       </div>
 
-      <!-- Redeem (post-resolution) -->
-      <div id="redeem-panel" class="bg-panel border border-border rounded-xl p-5 hidden">
+      <!-- Redeem -->
+      <div id="redeem-panel" class="hidden bg-panel border border-border rounded-xl p-5">
         <h3 class="text-xs font-bold uppercase tracking-widest text-tmuted mb-4">Claim Winnings</h3>
         <button onclick="redeem()" class="w-full bg-adm hover:opacity-80 text-white font-black py-3 rounded-lg">REDEEM WINNING SHARES</button>
       </div>
     </div>
 
-    <!-- RIGHT: portfolio + logs -->
+    <!-- RIGHT: portfolio + log -->
     <div class="lg:col-span-4 flex flex-col gap-6">
 
       <!-- Portfolio -->
@@ -270,13 +209,13 @@
         </div>
       </div>
 
-      <!-- Audit Log -->
+      <!-- Log -->
       <div class="bg-panel border border-border rounded-xl flex flex-col flex-1 min-h-[280px]">
         <div class="px-4 py-3 border-b border-border bg-bg flex justify-between items-center">
           <span class="text-[10px] font-mono text-tmuted tracking-widest flex items-center gap-2">
-            <span id="log-dot" class="w-1.5 h-1.5 rounded-full bg-adm animate-pulse inline-block"></span> AUDIT_LOGS
+            <span class="w-1.5 h-1.5 rounded-full bg-adm animate-pulse inline-block"></span> TRADE_LOG
           </span>
-          <button onclick="clearLogs()" class="text-[10px] text-tmuted hover:text-white transition">clear</button>
+          <button onclick="clearLog()" class="text-[10px] text-tmuted hover:text-white transition">clear</button>
         </div>
         <div id="log-box" class="flex-1 p-3 bg-[#010101] overflow-y-auto scrollbar-hide font-mono text-[10px] leading-relaxed space-y-1.5">
           <div class="text-tmuted italic opacity-50 text-center mt-6">Awaiting connection…</div>
@@ -286,185 +225,44 @@
   </div>
 </div>
 
-
 <script>
 // ═══════════════════════════════════════════════════════════
-//  LMSR FRONTEND — connects to local Hardhat node via ethers.js
+//  LMSR MARKET TERMINAL
 // ═══════════════════════════════════════════════════════════
 
 let provider, signers = [], currentSignerIdx = 0;
-let tokenContract, marketContract;
+let tokenContract, marketContract, factoryContract;
 let cfg = {};
 let chartInstance;
 let chartLabels = ['Genesis'], chartYes = [0.5], chartNo = [0.5];
-const WAD = BigInt("1000000000000000000"); // 1e18
+const WAD = BigInt("1000000000000000000");
+let TOKEN_UNIT = BigInt("1000000000000000000"); // default 6 decimals, overridden from cfg
 
-// ── Deploy Panel ─────────────────────────────────────────────
-let deployedCfg = null; // holds result of a GUI deploy
-
-function toggleDeploy() {
-  document.getElementById('deploy-panel').classList.toggle('hidden');
-}
-
-function depLog(msg, cls = 'text-tmuted') {
-  const box = document.getElementById('dep-log');
-  const placeholder = box.querySelector('.italic');
-  if (placeholder) placeholder.remove();
-  const div = document.createElement('div');
-  div.innerHTML = `<span class="${cls}">${msg}</span>`;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
-}
-
-async function runDeploy() {
-  const btn = document.getElementById('dep-btn');
-  btn.disabled = true;
-  btn.textContent = '⏳ Deploying…';
-  document.getElementById('dep-result').classList.add('hidden');
-  document.getElementById('dep-log').innerHTML = '';
-
-  try {
-    const rpc        = document.getElementById('dep-rpc').value.trim();
-    const question   = document.getElementById('dep-question').value.trim();
-    const liabilityN = parseFloat(document.getElementById('dep-liability').value);
-    const feeN       = parseFloat(document.getElementById('dep-fee').value);
-    const mintN      = parseFloat(document.getElementById('dep-mint').value);
-
-    if (!question)       throw new Error('Question cannot be empty');
-    if (liabilityN <= 0) throw new Error('Liability must be > 0');
-    if (feeN < 0 || feeN >= 100) throw new Error('Fee must be 0–99%');
-    if (mintN <= 0)      throw new Error('Mint amount must be > 0');
-
-    const liability = ethers.parseEther(liabilityN.toString());
-    const feeRate   = ethers.parseEther((feeN / 100).toString());
-    const mintAmt   = ethers.parseEther(mintN.toString());
-
-    depLog('🔌 Connecting to ' + rpc + '…', 'text-tmuted');
-    const prov = new ethers.JsonRpcProvider(rpc);
-    const accounts = await prov.listAccounts();
-    if (accounts.length < 4) throw new Error('Need at least 4 Hardhat accounts');
-
-    const [admin, alice, bob, charlie] = accounts;
-    depLog(`👤 Admin: ${admin.address}`, 'text-adm');
-
-    // ── 1. Deploy MockToken ──────────────────────────────────
-    depLog('📦 Deploying MockToken…', 'text-tmuted');
-    const tokenArtifact = await fetchArtifact('MockToken');
-    const tokenFactory  = new ethers.ContractFactory(tokenArtifact.abi, tokenArtifact.bytecode, admin);
-    const token = await tokenFactory.deploy();
-    await token.waitForDeployment();
-    const tokenAddr = await token.getAddress();
-    depLog(`✅ MockToken: ${tokenAddr}`, 'text-yes');
-
-    // ── 2. Mint tokens ───────────────────────────────────────
-    depLog('🪙 Minting tokens to 4 accounts…', 'text-tmuted');
-    for (const signer of [admin, alice, bob, charlie]) {
-      const tx = await token.connect(signer).mint(mintAmt);
-      await tx.wait();
-    }
-    depLog(`✅ Minted ${mintN.toLocaleString()} tokens each`, 'text-yes');
-
-    // ── 3. Pre-compute market address & approve ──────────────
-    depLog('🔑 Approving admin deposit…', 'text-tmuted');
-    const currentNonce = await prov.getTransactionCount(admin.address);
-    const marketAddr = ethers.getCreateAddress({ from: admin.address, nonce: currentNonce + 1 });
-    depLog(`📍 Predicted market address: ${marketAddr}`, 'text-tmuted');
-    const approveTx = await token.connect(admin).approve(marketAddr, liability);
-    await approveTx.wait();
-    depLog('✅ Approval confirmed', 'text-yes');
-
-    // ── 4. Deploy LMSRMarket ─────────────────────────────────
-    depLog('🏗 Deploying LMSRMarket…', 'text-tmuted');
-    const marketArtifact = await fetchArtifact('LMSRMarket');
-    const marketFactory  = new ethers.ContractFactory(marketArtifact.abi, marketArtifact.bytecode, admin);
-    const market = await marketFactory.deploy(tokenAddr, liability, feeRate, question);
-    await market.waitForDeployment();
-    const actualMarketAddr = await market.getAddress();
-    depLog(`✅ LMSRMarket: ${actualMarketAddr}`, 'text-yes');
-
-    if (actualMarketAddr.toLowerCase() !== marketAddr.toLowerCase()) {
-      depLog('⚠️ Address mismatch — approval may have failed. Check allowance.', 'text-yellow-400');
-    }
-
-    // ── 5. Build config ──────────────────────────────────────
-    deployedCfg = {
-      tokenAddress:  tokenAddr,
-      marketAddress: actualMarketAddr,
-      tokenABI:      tokenArtifact.abi,
-      marketABI:     marketArtifact.abi,
-      accounts: {
-        admin:   admin.address,
-        alice:   alice.address,
-        bob:     bob.address,
-        charlie: charlie.address,
-      }
-    };
-
-    depLog('', '');
-    depLog('🎉 All done! Click "Load This Market" to start trading.', 'text-adm font-bold');
-
-    // Show result card
-    document.getElementById('dep-res-token').textContent    = tokenAddr;
-    document.getElementById('dep-res-market').textContent   = actualMarketAddr;
-    document.getElementById('dep-res-liability').textContent = liabilityN + ' tokens';
-    document.getElementById('dep-res-fee').textContent       = feeN + '%';
-    document.getElementById('dep-result').classList.remove('hidden');
-
-  } catch(e) {
-    depLog('❌ ' + (e.reason || e.message || String(e)), 'text-red-400 font-bold');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '🚀 DEPLOY MARKET';
-  }
-}
-
-async function fetchArtifact(contractName) {
-  // Served via the /artifacts/ route in serve.js
-  const p = `/artifacts/contracts/LMSRMarket.sol/${contractName}.json`;
-  const res = await fetch(p);
-  if (res.ok) return await res.json();
-  throw new Error(`Could not load artifact for ${contractName}. Make sure you ran "npx hardhat compile" first.`);
-}
-
-async function loadDeployedMarket() {
-  if (!deployedCfg) return;
-  cfg = deployedCfg;
-  document.getElementById('deploy-panel').classList.add('hidden');
-  log('🔄 Loading newly deployed market…', 'text-adm');
-  await connect();
-}
-
-// ── Boot ────────────────────────────────────────────────────
+// ── Boot ─────────────────────────────────────────────────────
 window.addEventListener('load', async () => {
   try {
     const res = await fetch('config.json');
+    if (!res.ok) throw new Error('config.json not found');
     cfg = await res.json();
     await connect();
   } catch(e) {
-    log('❌ config.json not found. Run "npm run deploy" first.', 'text-red-400');
-    setStatus('ERROR', 'bg-red-900/30 text-red-400 border-red-500/30');
+    log('❌ ' + e.message + ' — run "npm run deploy" first.', 'text-red-400');
+    setBadge('ERROR', 'bg-red-900/30 text-red-400 border-red-500/30');
   }
 });
 
 async function connect() {
-  const rpc = (document.getElementById('dep-rpc') && document.getElementById('dep-rpc').value.trim())
-              || 'http://127.0.0.1:8545';
-  provider = new ethers.JsonRpcProvider(rpc);
-  // Reset chart data on reconnect
-  chartLabels.length = 1; chartLabels[0] = 'Genesis';
-  chartYes.length = 1;    chartYes[0] = 0.5;
-  chartNo.length  = 1;    chartNo[0]  = 0.5;
-  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-  // Use provider's signers (Hardhat accounts)
+  provider = new ethers.JsonRpcProvider('http://127.0.0.1:8545');
+
   signers = await Promise.all(
-    Object.entries(cfg.accounts).map(async ([name, addr]) => {
-      const signer = await provider.getSigner(addr);
-      return { name, addr, signer };
-    })
+    Object.entries(cfg.accounts).map(async ([name, addr]) => ({
+      name, addr, signer: await provider.getSigner(addr)
+    }))
   );
 
-  tokenContract  = new ethers.Contract(cfg.tokenAddress,  cfg.tokenABI,  provider);
-  marketContract = new ethers.Contract(cfg.marketAddress, cfg.marketABI, provider);
+  tokenContract   = new ethers.Contract(cfg.tokenAddress,   cfg.tokenABI,   provider);
+  factoryContract = new ethers.Contract(cfg.factoryAddress, cfg.factoryABI, provider);
+  TOKEN_UNIT = BigInt(10 ** (cfg.tokenDecimals || 6));
 
   // Populate account selector
   const sel = document.getElementById('sel-account');
@@ -474,14 +272,47 @@ async function connect() {
   sel.addEventListener('change', e => { currentSignerIdx = +e.target.value; refreshPortfolio(); });
   document.getElementById('inp-shares').addEventListener('input', refreshPreview);
 
+  // Populate market selector
+  await refreshMarketSelector();
+
   initChart();
   await refreshAll();
   setInterval(refreshAll, 4000);
-  log('✅ Connected to Hardhat node at localhost:8545', 'text-green-400');
-  setStatus('ACTIVE', 'bg-adm/20 text-adm border-adm/30');
+  setBadge('ACTIVE', 'bg-adm/20 text-adm border-adm/30');
+  log('✅ Connected to Hardhat node', 'text-green-400');
 }
 
-// ── Chart ───────────────────────────────────────────────────
+async function refreshMarketSelector() {
+  const sel = document.getElementById('sel-market');
+  try {
+    const markets = await factoryContract.getAllMarkets();
+    if (markets.length === 0) {
+      sel.innerHTML = '<option>No markets — create one in Admin Panel</option>';
+      return;
+    }
+    sel.innerHTML = markets.map((m, i) =>
+      `<option value="${m.addr}">${i+1}. ${m.question.slice(0,60)}${m.question.length>60?'…':''}</option>`
+    ).join('');
+    // Load first market by default
+    await loadMarket();
+  } catch(e) {
+    sel.innerHTML = '<option>Error loading markets</option>';
+  }
+}
+
+async function loadMarket() {
+  const addr = document.getElementById('sel-market').value;
+  if (!addr || addr.startsWith('No') || addr.startsWith('Error')) return;
+  marketContract = new ethers.Contract(addr, cfg.marketABI, provider);
+  chartLabels.length = 1; chartLabels[0] = 'Genesis';
+  chartYes.length = 1;    chartYes[0] = 0.5;
+  chartNo.length  = 1;    chartNo[0]  = 0.5;
+  if (chartInstance) chartInstance.update();
+  await refreshAll();
+  log('🔄 Loaded market: ' + addr.slice(0,10) + '…', 'text-adm');
+}
+
+// ── Chart ─────────────────────────────────────────────────────
 function initChart() {
   const ctx = document.getElementById('priceChart').getContext('2d');
   chartInstance = new Chart(ctx, {
@@ -498,24 +329,23 @@ function initChart() {
     options: {
       responsive:true, maintainAspectRatio:false,
       scales:{ y:{min:0,max:1,grid:{color:'#22222a'}}, x:{grid:{display:false}} },
-      plugins:{ legend:{position:'top',labels:{color:'#94a3b8',usePointStyle:true,boxWidth:5}},
-        tooltip:{backgroundColor:'rgba(15,15,19,.9)',borderColor:'#22222a',borderWidth:1,padding:10} }
+      plugins:{ legend:{position:'top',labels:{color:'#94a3b8',usePointStyle:true,boxWidth:5}} }
     }
   });
 }
 
-function pushChartPoint(yes, no) {
-  const label = chartLabels.length === 1 ? 'Tx 1' : `Tx ${chartLabels.length}`;
-  chartLabels.push(label);
+function pushChart(yes, no) {
+  chartLabels.push('Tx ' + chartLabels.length);
   chartYes.push(yes);
   chartNo.push(no);
   chartInstance.update();
 }
 
-// ── Refresh all state ────────────────────────────────────────
+// ── Refresh ───────────────────────────────────────────────────
 async function refreshAll() {
+  if (!marketContract) return;
   try {
-    const [pYes, pNo, tvl, fees, vol, txc, status, adminDeposit, pnl] = await Promise.all([
+    const [pYes, pNo, tvl, fees, vol, txc, status, adminDeposit, pnl, question] = await Promise.all([
       marketContract.priceYes(),
       marketContract.priceNo(),
       marketContract.poolTVL(),
@@ -525,44 +355,41 @@ async function refreshAll() {
       marketContract.status(),
       marketContract.adminDeposit(),
       marketContract.liveAdminPnL(),
+      marketContract.question(),
     ]);
 
-    const pYesF = Number(pYes) / 1e18;
-    const pNoF  = Number(pNo)  / 1e18;
+    const pYF = Number(pYes) / 1e18;
+    const pNF = Number(pNo)  / 1e18;
 
-    document.getElementById('px-yes').textContent   = pYesF.toFixed(3);
-    document.getElementById('px-no').textContent    = pNoF.toFixed(3);
-    document.getElementById('bar-yes').style.width  = (pYesF*100)+'%';
-    document.getElementById('bar-no').style.width   = (pNoF*100)+'%';
+    document.getElementById('question-label').textContent = question;
+    document.getElementById('px-yes').textContent  = pYF.toFixed(3);
+    document.getElementById('px-no').textContent   = pNF.toFixed(3);
+    document.getElementById('bar-yes').style.width = (pYF*100)+'%';
+    document.getElementById('bar-no').style.width  = (pNF*100)+'%';
     document.getElementById('tx-count').textContent = txc.toString();
-    document.getElementById('stat-tvl').textContent     = '$'+fmt(tvl);
-    document.getElementById('stat-fees').textContent    = '+$'+fmt(fees);
-    document.getElementById('stat-volume').textContent  = '$'+fmt(vol);
-    document.getElementById('stat-liability').textContent = '$'+fmt(adminDeposit);
-    document.getElementById('question-label').textContent = await marketContract.question();
+    document.getElementById('stat-tvl').textContent      = fmtToken(tvl);
+    document.getElementById('stat-fees').textContent     = '+' + fmtToken(fees);
+    document.getElementById('stat-volume').textContent   = fmtToken(vol);
+    document.getElementById('stat-liability').textContent = fmtToken(adminDeposit);
 
-    // PnL card
     const pnlF = Number(pnl) / 1e18;
     const pnlEl = document.getElementById('stat-pnl');
-    const pnlCard = document.getElementById('pnl-card');
     pnlEl.textContent = (pnlF>=0?'+':'') + '$' + pnlF.toFixed(2);
     pnlEl.className = 'font-mono text-2xl font-black ' + (pnlF>=0?'text-yes':'text-no');
-    pnlCard.className = 'rounded-xl p-4 border-2 flex flex-col items-center justify-center text-center ' +
-      (pnlF>=0?'bg-[#002b1b]/50 border-yes/40 glow-yes':'bg-[#3b0a14]/50 border-no/40 glow-no');
+    document.getElementById('pnl-card').className =
+      'rounded-xl p-4 border-2 flex flex-col items-center justify-center text-center ' +
+      (pnlF>=0?'bg-[#002b1b]/50 border-yes/40':'bg-[#3b0a14]/50 border-no/40');
 
-    // Status & panels
-    const statusNum = Number(status); // 0=ACTIVE,1=RESOLVED_YES,2=RESOLVED_NO
+    const statusNum = Number(status);
+    const isAdmin = signers[currentSignerIdx]?.addr.toLowerCase() === signers[0]?.addr.toLowerCase();
     if (statusNum === 0) {
-      setStatus('ACTIVE','bg-adm/20 text-adm border-adm/30');
+      setBadge('ACTIVE', 'bg-adm/20 text-adm border-adm/30');
       document.getElementById('trade-desk').classList.remove('hidden');
       document.getElementById('redeem-panel').classList.add('hidden');
-      // Show resolve only for admin
-      const isAdmin = signers[currentSignerIdx]?.addr.toLowerCase() ===
-                      signers[0]?.addr.toLowerCase();
       document.getElementById('resolve-panel').classList.toggle('hidden', !isAdmin);
     } else {
       const label = statusNum === 1 ? 'RESOLVED: YES' : 'RESOLVED: NO';
-      setStatus(label, 'bg-green-900/30 text-green-400 border-green-500/30');
+      setBadge(label, 'bg-green-900/30 text-green-400 border-green-500/30');
       document.getElementById('trade-desk').classList.add('hidden');
       document.getElementById('resolve-panel').classList.add('hidden');
       document.getElementById('redeem-panel').classList.remove('hidden');
@@ -570,175 +397,144 @@ async function refreshAll() {
 
     await refreshPortfolio();
     await refreshPreview();
-  } catch(e) {
-    // silently ignore polling errors
-  }
+  } catch(e) { /* silent polling error */ }
 }
 
 async function refreshPortfolio() {
+  if (!marketContract || !signers.length) return;
   try {
     const addr = signers[currentSignerIdx].addr;
     const [bal, pos] = await Promise.all([
       tokenContract.balanceOf(addr),
       marketContract.positions(addr),
     ]);
-    document.getElementById('port-cash').textContent = '$'+fmt(bal);
+    document.getElementById('port-cash').textContent = fmtToken(bal);
+    document.getElementById('port-yes-shares').textContent = fmt(pos.yesShares, 0);
+    document.getElementById('port-no-shares').textContent  = fmt(pos.noShares,  0);
 
-    const yShares = pos.yesShares;
-    const nShares = pos.noShares;
-    document.getElementById('port-yes-shares').textContent = fmt(yShares, 0);
-    document.getElementById('port-no-shares').textContent  = fmt(nShares, 0);
+    const yAvg = pos.yesShares > 0n ? (pos.totalSpentYes * WAD / pos.yesShares) : 0n;
+    const nAvg = pos.noShares  > 0n ? (pos.totalSpentNo  * WAD / pos.noShares)  : 0n;
+    document.getElementById('port-yes-avg').textContent = (Number(yAvg)/1e18).toFixed(4) + ' ' + (cfg.tokenSymbol||'TUSDCE');
+    document.getElementById('port-no-avg').textContent  = (Number(nAvg)/1e18).toFixed(4) + ' ' + (cfg.tokenSymbol||'TUSDCE');
 
-    const yAvg = yShares > 0n ? (pos.totalSpentYes * WAD / yShares) : 0n;
-    const nAvg = nShares > 0n ? (pos.totalSpentNo  * WAD / nShares) : 0n;
-    document.getElementById('port-yes-avg').textContent = '$'+(Number(yAvg)/1e18).toFixed(3);
-    document.getElementById('port-no-avg').textContent  = '$'+(Number(nAvg)/1e18).toFixed(3);
-
-    // Unrealized PnL via estimateSellValue
     const [sellYes, sellNo] = await Promise.all([
-      yShares > 0n ? marketContract.estimateSellValue(true,  yShares) : Promise.resolve(0n),
-      nShares > 0n ? marketContract.estimateSellValue(false, nShares) : Promise.resolve(0n),
+      pos.yesShares > 0n ? marketContract.estimateSellValue(true,  pos.yesShares) : Promise.resolve(0n),
+      pos.noShares  > 0n ? marketContract.estimateSellValue(false, pos.noShares)  : Promise.resolve(0n),
     ]);
     const yPnl = Number(sellYes - pos.totalSpentYes) / 1e18;
     const nPnl = Number(sellNo  - pos.totalSpentNo)  / 1e18;
-    const yEl = document.getElementById('port-yes-pnl');
-    const nEl = document.getElementById('port-no-pnl');
-    yEl.textContent = (yPnl>=0?'+':'')+'$'+yPnl.toFixed(2);
-    yEl.className = yPnl>=0?'text-yes':'text-no';
-    nEl.textContent = (nPnl>=0?'+':'')+'$'+nPnl.toFixed(2);
-    nEl.className = nPnl>=0?'text-yes':'text-no';
-  } catch(e){}
+    document.getElementById('port-yes-pnl').textContent = (yPnl>=0?'+':'') + fmt(sellYes - pos.totalSpentYes) + ' ' + (cfg.tokenSymbol||'TUSDCE');
+    document.getElementById('port-yes-pnl').className   = 'font-mono ' + (yPnl>=0?'text-yes':'text-no');
+    document.getElementById('port-no-pnl').textContent  = (nPnl>=0?'+':'') + fmt(sellNo - pos.totalSpentNo) + ' ' + (cfg.tokenSymbol||'TUSDCE');
+    document.getElementById('port-no-pnl').className    = 'font-mono ' + (nPnl>=0?'text-yes':'text-no');
+  } catch(e) {}
 }
 
 async function refreshPreview() {
+  if (!marketContract) return;
   try {
-    const shares = parseShares();
-    if (!shares || shares === 0n) return;
+    const shares = BigInt(document.getElementById('inp-shares').value || '0') * WAD;
+    if (shares === 0n) return;
     const [cost, fee, avgPx] = await marketContract.previewTrade(true, true, shares);
-    const pYes = await marketContract.priceYes();
-    const pAfter = Number(pYes)/1e18;
-    const costF = Number(cost)/1e18;
-    const feeF  = Number(fee)/1e18;
-    const avgF  = Number(avgPx)/1e18;
-    const slip  = Math.abs(pAfter - avgF) / avgF * 100;
-    document.getElementById('prev-cost').textContent   = '$'+costF.toFixed(4);
-    document.getElementById('prev-fee').textContent    = '$'+feeF.toFixed(4);
-    document.getElementById('prev-avgpx').textContent  = '$'+avgF.toFixed(4);
-    const slipEl = document.getElementById('prev-slip');
-    slipEl.textContent = slip.toFixed(2)+'%';
-    slipEl.className = slip > 10 ? 'text-no font-bold' : 'text-yes';
-  } catch(e){}
+    document.getElementById('prev-cost').textContent   = fmtToken(cost);
+    document.getElementById('prev-fee').textContent    = fmtToken(fee);
+    document.getElementById('prev-avgpx').textContent  = (Number(avgPx)/1e18).toFixed(4) + ' ' + (cfg.tokenSymbol||'TUSDCE');
+  } catch(e) {}
 }
 
+// ── Trade ─────────────────────────────────────────────────────
+async function trade(isYes, isBuy) {
+  if (!marketContract) return;
+  const sharesRaw = parseInt(document.getElementById('inp-shares').value);
+  if (!sharesRaw || sharesRaw <= 0) return alert('Enter shares > 0');
+  const shares   = BigInt(sharesRaw) * WAD;
+  const slippage = parseInt(document.getElementById('sel-slippage').value);
+  const signer   = signers[currentSignerIdx].signer;
+  const mc       = marketContract.connect(signer);
+  const tc       = tokenContract.connect(signer);
+  const label    = (isYes?'YES':'NO') + ' ' + (isBuy?'BUY':'SELL');
 
-// ── Trade ────────────────────────────────────────────────────
-async function trade(side, action) {
   try {
-    const shares = parseShares();
-    if (!shares) return log('⚠️ Enter a valid share amount.','text-yellow-400');
-    const signer = signers[currentSignerIdx].signer;
-    const mc = marketContract.connect(signer);
-    const tc = tokenContract.connect(signer);
-    const isYes = side === 'YES';
-    const isBuy = action === 'BUY';
-    const slipPct = BigInt(document.getElementById('sel-slippage').value);
-
-    log(`⏳ ${action} ${shares} ${side} shares…`, 'text-tmuted');
-
+    log(`⏳ ${label} ${sharesRaw} shares…`, 'text-tmuted');
     if (isBuy) {
       const [cost,,] = await mc.previewTrade(isYes, true, shares);
-      const maxCost = cost + cost * slipPct / 100n;
-      // approve
-      const allowance = await tokenContract.allowance(signers[currentSignerIdx].addr, cfg.marketAddress);
-      if (allowance < maxCost) {
-        log('🔑 Approving token spend…','text-tmuted');
-        const atx = await tc.approve(cfg.marketAddress, maxCost * 10n);
-        await atx.wait();
-      }
+      const maxCost  = cost * BigInt(100 + slippage) / 100n;
+      // Approve first
+      const approveTx = await tc.approve(await mc.getAddress(), maxCost);
+      await approveTx.wait();
       const tx = await mc.buy(isYes, shares, maxCost);
-      const receipt = await tx.wait();
-      log(`✅ BOUGHT ${fmt(shares,0)} ${side} | cost $${(Number(cost)/1e18).toFixed(4)} | tx ${receipt.hash.slice(0,10)}…`, 'text-yes font-bold');
+      await tx.wait();
     } else {
       const [payout,,] = await mc.previewTrade(isYes, false, shares);
-      const minPayout = payout - payout * slipPct / 100n;
+      const minPayout  = payout * BigInt(100 - slippage) / 100n;
       const tx = await mc.sell(isYes, shares, minPayout);
-      const receipt = await tx.wait();
-      log(`✅ SOLD ${fmt(shares,0)} ${side} | recv $${(Number(payout)/1e18).toFixed(4)} | tx ${receipt.hash.slice(0,10)}…`, 'text-blue-400 font-bold');
+      await tx.wait();
     }
-
-    const [pY, pN] = await Promise.all([marketContract.priceYes(), marketContract.priceNo()]);
-    pushChartPoint(Number(pY)/1e18, Number(pN)/1e18);
+    log(`✅ ${label} ${sharesRaw} shares executed`, 'text-green-400');
+    const [pY, pN] = await Promise.all([mc.priceYes(), mc.priceNo()]);
+    pushChart(Number(pY)/1e18, Number(pN)/1e18);
     await refreshAll();
   } catch(e) {
-    log('❌ TX failed: ' + (e.reason || e.message || e), 'text-no');
+    log('❌ ' + (e.reason || e.message || String(e)), 'text-red-400');
   }
 }
 
-// ── Resolve ──────────────────────────────────────────────────
+// ── Resolve & Redeem ──────────────────────────────────────────
 async function resolve(resolveYes) {
-  if (!confirm(`Resolve market to ${resolveYes?'YES':'NO'}?`)) return;
+  if (!confirm(`Resolve as ${resolveYes?'YES':'NO'}? Cannot be undone.`)) return;
   try {
-    const signer = signers[0].signer; // admin only
-    const mc = marketContract.connect(signer);
-    log('⏳ Resolving market…','text-tmuted');
+    const mc = marketContract.connect(signers[0].signer);
     const tx = await mc.resolveMarket(resolveYes);
     await tx.wait();
-    log(`🏁 Market resolved → ${resolveYes?'YES':'NO'}`, 'text-adm font-bold');
+    log('✅ Market resolved: ' + (resolveYes?'YES':'NO'), 'text-green-400');
     await refreshAll();
   } catch(e) {
-    log('❌ Resolve failed: ' + (e.reason || e.message),'text-no');
+    log('❌ ' + (e.reason || e.message), 'text-red-400');
   }
 }
 
-// ── Redeem ───────────────────────────────────────────────────
 async function redeem() {
   try {
-    const signer = signers[currentSignerIdx].signer;
-    const mc = marketContract.connect(signer);
-    log('⏳ Redeeming winning shares…','text-tmuted');
+    const mc = marketContract.connect(signers[currentSignerIdx].signer);
     const tx = await mc.redeem();
-    const receipt = await tx.wait();
-    log(`💰 Redeemed! tx ${receipt.hash.slice(0,10)}…`, 'text-yes font-bold');
+    await tx.wait();
+    log('✅ Winnings redeemed!', 'text-green-400');
     await refreshAll();
   } catch(e) {
-    log('❌ Redeem failed: ' + (e.reason || e.message),'text-no');
+    log('❌ ' + (e.reason || e.message), 'text-red-400');
   }
 }
 
-// ── Helpers ──────────────────────────────────────────────────
-function parseShares() {
-  const v = parseFloat(document.getElementById('inp-shares').value);
-  if (!v || v <= 0) return null;
-  return BigInt(Math.floor(v)) * WAD;
+// ── Helpers ───────────────────────────────────────────────────
+function fmt(val, decimals = 2) {
+  const unit = Number(TOKEN_UNIT);
+  return (Number(val) / unit).toFixed(decimals);
 }
 
-function fmt(val, decimals=2) {
-  const n = Number(val) / 1e18;
-  return decimals === 0 ? Math.round(n).toLocaleString() : n.toFixed(decimals);
+function fmtToken(val, decimals = 2) {
+  return fmt(val, decimals) + ' ' + (cfg.tokenSymbol || 'TUSDCE');
 }
 
-function setStatus(text, cls) {
-  const el = document.getElementById('status-badge');
-  el.textContent = '● ' + text;
-  el.className = 'px-3 py-1 rounded-full text-xs font-bold border ' + cls;
-}
-
-function log(msg, cls='text-tmuted') {
+function log(msg, cls = 'text-tmuted') {
   const box = document.getElementById('log-box');
-  const time = new Date().toLocaleTimeString('en-US',{hour12:false});
-  const div = document.createElement('div');
-  div.className = 'border-l border-border/40 pl-2';
-  div.innerHTML = `<span class="text-gray-600 text-[9px]">[${time}]</span> <span class="${cls}">${msg}</span>`;
-  // Remove placeholder
   const placeholder = box.querySelector('.italic');
   if (placeholder) placeholder.remove();
+  const div = document.createElement('div');
+  const ts  = new Date().toLocaleTimeString();
+  div.innerHTML = `<span class="text-tmuted opacity-40">[${ts}]</span> <span class="${cls}">${msg}</span>`;
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
 }
 
-function clearLogs() {
+function clearLog() {
   document.getElementById('log-box').innerHTML =
-    '<div class="text-tmuted italic opacity-50 text-center mt-6">Cleared.</div>';
+    '<div class="text-tmuted italic opacity-50 text-center mt-6">Log cleared</div>';
+}
+
+function setBadge(text, cls) {
+  const el = document.getElementById('status-badge');
+  el.textContent = '● ' + text;
+  el.className = 'px-3 py-1 rounded-full text-xs font-bold ' + cls;
 }
 </script>
 </body>

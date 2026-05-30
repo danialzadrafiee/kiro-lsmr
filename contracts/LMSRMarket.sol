@@ -42,12 +42,12 @@ library FixedPointMath {
     }
 }
 
-// ── LMSR CORE LIBRARY ────────────────────────────────────────────────
+// ── LMSR CORE MATH ───────────────────────────────────────────────────
 library LMSRMath {
     int256 internal constant IWAD = 1e18;
 
     function logSumExp(int256 a, int256 b) internal pure returns (int256) {
-        int256 m  = a > b ? a : b;
+        int256 m   = a > b ? a : b;
         uint256 ea = FixedPointMath.exp(a - m);
         uint256 eb = FixedPointMath.exp(b - m);
         return m + FixedPointMath.ln(ea + eb);
@@ -71,31 +71,30 @@ library LMSRMath {
         uint256 eY  = FixedPointMath.exp(int256(qYes) * IWAD / int256(b) - m);
         uint256 eN  = FixedPointMath.exp(int256(qNo)  * IWAD / int256(b) - m);
         uint256 sum = eY + eN;
-        uint256 WAD = 1e18;
-        return isYes ? eY * WAD / sum : eN * WAD / sum;
+        return isYes ? eY * 1e18 / sum : eN * 1e18 / sum;
     }
 }
 
-// ── MINIMAL ERC-20 INTERFACE ──────────────────────────────────────────
+// ── ERC-20 INTERFACE ──────────────────────────────────────────────────
 interface IERC20 {
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
     function transfer(address to, uint256 amount) external returns (bool);
     function balanceOf(address account) external view returns (uint256);
 }
 
-// ── MAIN CONTRACT ─────────────────────────────────────────────────────
+// ── LMSR MARKET ───────────────────────────────────────────────────────
 contract LMSRMarket {
     uint256 public constant WAD = 1e18;
 
-    address public immutable admin;
+    address public admin;          // mutable — admin can transfer ownership
     IERC20  public immutable token;
-    uint256 public immutable b;
-    uint256 public immutable feeRate;
+    uint256 public b;              // mutable — admin can adjust liquidity
+    uint256 public feeRate;        // mutable — admin can adjust fee
     uint256 public immutable adminDeposit;
-    string  public question;
+    string  public question;       // mutable — admin can correct typos
 
-    enum Status { ACTIVE, RESOLVED_YES, RESOLVED_NO }
-    Status  public status;
+    enum Status { ACTIVE, PAUSED, RESOLVED_YES, RESOLVED_NO }
+    Status public status;
 
     uint256 public qYes;
     uint256 public qNo;
@@ -112,24 +111,19 @@ contract LMSRMarket {
     }
     mapping(address => Position) public positions;
 
-    event MarketDeployed(uint256 b, uint256 feeRate, uint256 adminDeposit);
+    // ── Events ────────────────────────────────────────────────────────
     event Trade(address indexed trader, bool isYes, bool isBuy,
-                uint256 shares, uint256 cost, uint256 fee, string question);
-    event MarketResolved(Status outcome, int256 adminNetPnL);
+                uint256 shares, uint256 cost, uint256 fee);
+    event MarketResolved(Status outcome);
+    event MarketPaused(bool paused);
+    event AdminTransferred(address indexed oldAdmin, address indexed newAdmin);
+    event LiquidityDrained(address indexed to, uint256 amount);
+    event PositionOverridden(address indexed user, uint256 yesShares, uint256 noShares);
+    event ParamsUpdated(uint256 newB, uint256 newFeeRate);
+    event QuestionUpdated(string newQuestion);
+    event EmergencyWithdraw(address indexed to, uint256 amount);
     event Payout(address indexed user, uint256 amount);
 
-    /**
-     * @param _token        ERC-20 collateral
-     * @param _liabilityWAD Max admin risk (WAD)
-     * @param _feeRateWAD   Protocol fee (WAD)
-     * @param _question     Market question
-     * @param _admin        Address that can resolve / withdraw
-     *                      (pass msg.sender when deploying standalone,
-     *                       or factory passes the real admin address)
-     *
-     * Caller (or factory) must have approved _liabilityWAD tokens to THIS
-     * contract address before calling the constructor.
-     */
     constructor(
         address _token,
         uint256 _liabilityWAD,
@@ -137,9 +131,10 @@ contract LMSRMarket {
         string memory _question,
         address _admin
     ) {
-        require(_liabilityWAD > 0, "liability=0");
-        require(_feeRateWAD < WAD,  "fee>=100%");
+        require(_liabilityWAD > 0,    "liability=0");
+        require(_feeRateWAD < WAD,    "fee>=100%");
         require(_admin != address(0), "admin=0");
+        require(bytes(_question).length > 0, "empty question");
 
         admin        = _admin;
         token        = IERC20(_token);
@@ -148,20 +143,126 @@ contract LMSRMarket {
         adminDeposit = _liabilityWAD;
         status       = Status.ACTIVE;
 
-        uint256 ln2 = FixedPointMath.LN2;
-        b       = _liabilityWAD * WAD / ln2;
+        b       = _liabilityWAD * WAD / FixedPointMath.LN2;
         poolTVL = _liabilityWAD;
 
-        // msg.sender is either the EOA admin (standalone) or the factory
         require(
             token.transferFrom(msg.sender, address(this), _liabilityWAD),
             "deposit failed"
         );
-
-        emit MarketDeployed(b, _feeRateWAD, _liabilityWAD);
     }
 
-    // ── Views ─────────────────────────────────────────────────────────
+    // ══════════════════════════════════════════════════════════════════
+    //  ADMIN — GOD MODE
+    // ══════════════════════════════════════════════════════════════════
+
+    /// @notice Transfer admin rights to a new address
+    function transferAdmin(address newAdmin) external onlyAdmin {
+        require(newAdmin != address(0), "admin=0");
+        emit AdminTransferred(admin, newAdmin);
+        admin = newAdmin;
+    }
+
+    /// @notice Pause or unpause trading
+    function setPaused(bool paused) external onlyAdmin {
+        require(status == Status.ACTIVE || status == Status.PAUSED, "already resolved");
+        status = paused ? Status.PAUSED : Status.ACTIVE;
+        emit MarketPaused(paused);
+    }
+
+    /// @notice Update fee rate (WAD). e.g. 2e16 = 2%
+    function setFeeRate(uint256 newFeeRate) external onlyAdmin {
+        require(newFeeRate < WAD, "fee>=100%");
+        feeRate = newFeeRate;
+        emit ParamsUpdated(b, newFeeRate);
+    }
+
+    /// @notice Update liquidity parameter b directly (WAD)
+    function setB(uint256 newB) external onlyAdmin {
+        require(newB > 0, "b=0");
+        b = newB;
+        emit ParamsUpdated(newB, feeRate);
+    }
+
+    /// @notice Update the market question (e.g. fix a typo)
+    function setQuestion(string calldata newQuestion) external onlyAdmin {
+        require(bytes(newQuestion).length > 0, "empty");
+        question = newQuestion;
+        emit QuestionUpdated(newQuestion);
+    }
+
+    /// @notice Drain all or part of the pool liquidity to any address
+    function drainLiquidity(address to, uint256 amount) external onlyAdmin {
+        require(to != address(0), "to=0");
+        uint256 bal = token.balanceOf(address(this));
+        uint256 amt = amount == 0 ? bal : amount;
+        require(amt <= bal, "amount>balance");
+        poolTVL = poolTVL > amt ? poolTVL - amt : 0;
+        require(token.transfer(to, amt), "transfer failed");
+        emit LiquidityDrained(to, amt);
+    }
+
+    /// @notice Inject liquidity into the pool (admin deposits more tokens)
+    function injectLiquidity(uint256 amount) external onlyAdmin {
+        require(amount > 0, "amount=0");
+        require(token.transferFrom(msg.sender, address(this), amount), "transfer failed");
+        poolTVL += amount;
+    }
+
+    /// @notice Override a user's position directly (set exact share counts)
+    function overridePosition(
+        address user,
+        uint256 yesShares,
+        uint256 noShares,
+        uint256 totalSpentYes,
+        uint256 totalSpentNo
+    ) external onlyAdmin {
+        positions[user] = Position(yesShares, noShares, totalSpentYes, totalSpentNo);
+        emit PositionOverridden(user, yesShares, noShares);
+    }
+
+    /// @notice Directly set qYes and qNo (resets price curve)
+    function setQuantities(uint256 newQYes, uint256 newQNo) external onlyAdmin {
+        qYes = newQYes;
+        qNo  = newQNo;
+    }
+
+    /// @notice Withdraw accumulated fees to any address
+    function withdrawFees(address to) external onlyAdmin {
+        require(to != address(0), "to=0");
+        uint256 fees = adminVaultFees;
+        require(fees > 0, "no fees");
+        adminVaultFees = 0;
+        require(token.transfer(to, fees), "transfer failed");
+    }
+
+    /// @notice Emergency: pull any token balance out (including non-collateral tokens)
+    function emergencyWithdraw(address tokenAddr, address to, uint256 amount) external onlyAdmin {
+        require(to != address(0), "to=0");
+        IERC20 t = IERC20(tokenAddr);
+        uint256 bal = t.balanceOf(address(this));
+        uint256 amt = amount == 0 ? bal : amount;
+        require(t.transfer(to, amt), "transfer failed");
+        emit EmergencyWithdraw(to, amt);
+    }
+
+    /// @notice Resolve the market (admin only)
+    function resolveMarket(bool resolveYes) external onlyAdmin {
+        require(status == Status.ACTIVE || status == Status.PAUSED, "already resolved");
+        status = resolveYes ? Status.RESOLVED_YES : Status.RESOLVED_NO;
+        emit MarketResolved(status);
+    }
+
+    /// @notice After resolution, admin withdraws remaining balance
+    function adminWithdraw() external onlyAdmin resolvedOnly {
+        uint256 bal = token.balanceOf(address(this));
+        require(bal > 0, "nothing");
+        require(token.transfer(admin, bal), "transfer failed");
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    //  VIEWS
+    // ══════════════════════════════════════════════════════════════════
 
     function priceYes() public view returns (uint256) {
         return LMSRMath.getPrice(qYes, qNo, b, true);
@@ -172,8 +273,7 @@ contract LMSRMarket {
     }
 
     function previewTrade(bool isYes, bool isBuy, uint256 shares)
-        public view
-        returns (uint256 cost, uint256 fee, uint256 avgPrice)
+        public view returns (uint256 cost, uint256 fee, uint256 avgPrice)
     {
         require(shares > 0, "shares=0");
         uint256 before = LMSRMath.getCost(qYes, qNo, b);
@@ -203,19 +303,20 @@ contract LMSRMarket {
         return LMSRMath.getCost(qYes, qNo, b) - LMSRMath.getCost(nY, nN, b);
     }
 
-    // ── Trade ──────────────────────────────────────────────────────────
+    // ══════════════════════════════════════════════════════════════════
+    //  TRADING
+    // ══════════════════════════════════════════════════════════════════
 
     function buy(bool isYes, uint256 shares, uint256 maxCost)
         external activeOnly
     {
         (uint256 cost, uint256 fee,) = previewTrade(isYes, true, shares);
-        require(cost <= maxCost, "slippage: cost > maxCost");
+        require(cost <= maxCost, "slippage exceeded");
         require(token.transferFrom(msg.sender, address(this), cost), "payment failed");
 
-        uint256 raw = cost - fee;
-        poolTVL        += raw;
+        poolTVL        += cost - fee;
         adminVaultFees += fee;
-        totalVolume    += raw;
+        totalVolume    += cost - fee;
         txCount++;
 
         if (isYes) {
@@ -227,7 +328,7 @@ contract LMSRMarket {
             positions[msg.sender].noShares     += shares;
             positions[msg.sender].totalSpentNo += cost;
         }
-        emit Trade(msg.sender, isYes, true, shares, cost, fee, question);
+        emit Trade(msg.sender, isYes, true, shares, cost, fee);
     }
 
     function sell(bool isYes, uint256 shares, uint256 minPayout)
@@ -237,12 +338,11 @@ contract LMSRMarket {
         require((isYes ? pos.yesShares : pos.noShares) >= shares, "insufficient shares");
 
         (uint256 payout, uint256 fee,) = previewTrade(isYes, false, shares);
-        require(payout >= minPayout, "slippage: payout < minPayout");
+        require(payout >= minPayout, "slippage exceeded");
 
-        uint256 raw = payout + fee;
-        poolTVL        -= raw;
+        poolTVL        -= payout + fee;
         adminVaultFees += fee;
-        totalVolume    += raw;
+        totalVolume    += payout + fee;
         txCount++;
 
         if (isYes) {
@@ -257,17 +357,7 @@ contract LMSRMarket {
             pos.totalSpentNo -= avgCost * shares / WAD;
         }
         require(token.transfer(msg.sender, payout), "payout failed");
-        emit Trade(msg.sender, isYes, false, shares, payout, fee, question);
-    }
-
-    // ── Resolution ────────────────────────────────────────────────────
-
-    function resolveMarket(bool resolveYes) external onlyAdmin activeOnly {
-        status = resolveYes ? Status.RESOLVED_YES : Status.RESOLVED_NO;
-        uint256 winning = resolveYes ? qYes : qNo;
-        int256 net = int256(poolTVL) - int256(winning)
-                   - int256(adminDeposit) + int256(adminVaultFees);
-        emit MarketResolved(status, net);
+        emit Trade(msg.sender, isYes, false, shares, payout, fee);
     }
 
     function redeem() external resolvedOnly {
@@ -280,67 +370,17 @@ contract LMSRMarket {
         emit Payout(msg.sender, win);
     }
 
-    function adminWithdraw() external onlyAdmin resolvedOnly {
-        uint256 bal = token.balanceOf(address(this));
-        require(bal > 0, "nothing to withdraw");
-        require(token.transfer(admin, bal), "withdraw failed");
+    // ── Modifiers ──────────────────────────────────────────────────────
+    modifier activeOnly() {
+        require(status == Status.ACTIVE, "market not active");
+        _;
     }
-
-    modifier activeOnly()   { require(status == Status.ACTIVE,  "market not active");  _; }
-    modifier resolvedOnly() { require(status != Status.ACTIVE,  "market still active"); _; }
-    modifier onlyAdmin()    { require(msg.sender == admin,       "not admin");           _; }
-}
-
-// ══════════════════════════════════════════════════════════════════════
-//  MOCK TOKEN
-// ══════════════════════════════════════════════════════════════════════
-contract MockToken {
-    string  public name        = "Mock USDC";
-    string  public symbol      = "mUSDC";
-    uint8   public decimals    = 18;
-    uint256 public totalSupply;
-
-    mapping(address => uint256) public balanceOf;
-    mapping(address => mapping(address => uint256)) public allowance;
-
-    event Transfer(address indexed from, address indexed to, uint256 value);
-    event Approval(address indexed owner, address indexed spender, uint256 value);
-
-    /// @notice Anyone can mint to themselves (test helper)
-    function mint(uint256 amount) external {
-        balanceOf[msg.sender] += amount;
-        totalSupply           += amount;
-        emit Transfer(address(0), msg.sender, amount);
+    modifier resolvedOnly() {
+        require(status == Status.RESOLVED_YES || status == Status.RESOLVED_NO, "not resolved");
+        _;
     }
-
-    /// @notice Privileged mint to any address (called by factory)
-    function mintTo(address to, uint256 amount) external {
-        balanceOf[to]   += amount;
-        totalSupply     += amount;
-        emit Transfer(address(0), to, amount);
-    }
-
-    function approve(address spender, uint256 amount) external returns (bool) {
-        allowance[msg.sender][spender] = amount;
-        emit Approval(msg.sender, spender, amount);
-        return true;
-    }
-
-    function transfer(address to, uint256 amount) external returns (bool) {
-        require(balanceOf[msg.sender] >= amount, "balance");
-        balanceOf[msg.sender] -= amount;
-        balanceOf[to]         += amount;
-        emit Transfer(msg.sender, to, amount);
-        return true;
-    }
-
-    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
-        require(balanceOf[from]             >= amount, "balance");
-        require(allowance[from][msg.sender] >= amount, "allowance");
-        allowance[from][msg.sender] -= amount;
-        balanceOf[from]             -= amount;
-        balanceOf[to]               += amount;
-        emit Transfer(from, to, amount);
-        return true;
+    modifier onlyAdmin() {
+        require(msg.sender == admin, "not admin");
+        _;
     }
 }

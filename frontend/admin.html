@@ -19,147 +19,804 @@
     }
   </script>
   <style>
-    body{background:#030303;color:#f8fafc;font-family:'Inter',sans-serif;}
-    .glow-adm{box-shadow:0 0 30px rgba(109,40,217,.3);}
-    .glow-yes{box-shadow:0 0 16px rgba(0,230,118,.2);}
-    .glow-no {box-shadow:0 0 16px rgba(255,23,68,.2);}
-    .scrollbar-hide::-webkit-scrollbar{display:none;}
-    select,input{color-scheme:dark;}
-    .status-active   {background:rgba(109,40,217,.15);color:#a78bfa;border-color:rgba(109,40,217,.4);}
-    .status-yes      {background:rgba(0,230,118,.12); color:#00e676;border-color:rgba(0,230,118,.4);}
-    .status-no       {background:rgba(255,23,68,.12);  color:#ff1744;border-color:rgba(255,23,68,.4);}
+    body { background:#030303; color:#f8fafc; font-family:'Inter',sans-serif; }
+    .glow-adm  { box-shadow:0 0 30px rgba(109,40,217,.25); }
+    .glow-red  { box-shadow:0 0 20px rgba(255,23,68,.15); }
+    select, input, textarea { color-scheme:dark; }
+    .status-active  { background:rgba(109,40,217,.15); color:#a78bfa; border-color:rgba(109,40,217,.4); }
+    .status-paused  { background:rgba(251,191,36,.12);  color:#fbbf24; border-color:rgba(251,191,36,.4); }
+    .status-yes     { background:rgba(0,230,118,.12);   color:#00e676; border-color:rgba(0,230,118,.4); }
+    .status-no      { background:rgba(255,23,68,.12);   color:#ff1744; border-color:rgba(255,23,68,.4); }
+    .scrollbar-hide::-webkit-scrollbar { display:none; }
+    .tool-card { background:#0f0f13; border:1px solid #22222a; border-radius:0.75rem; padding:1rem; }
+    .tool-card:hover { border-color:#6d28d9; }
+    .inp { width:100%; background:#030303; border:1px solid #22222a; border-radius:0.5rem; padding:0.5rem 0.75rem; font-family:'JetBrains Mono',monospace; font-size:0.8rem; outline:none; color:#f8fafc; transition:border-color .15s; }
+    .inp:focus { border-color:#6d28d9; }
+    .btn-adm  { background:#6d28d9; color:#fff; font-weight:800; border-radius:0.5rem; padding:0.5rem 1rem; font-size:0.75rem; cursor:pointer; transition:opacity .15s; border:none; }
+    .btn-adm:hover { opacity:.8; }
+    .btn-red  { background:rgba(255,23,68,.15); color:#ff1744; font-weight:800; border-radius:0.5rem; padding:0.5rem 1rem; font-size:0.75rem; cursor:pointer; border:1px solid rgba(255,23,68,.4); transition:background .15s; }
+    .btn-red:hover  { background:rgba(255,23,68,.25); }
+    .btn-ghost { background:transparent; color:#94a3b8; font-weight:700; border-radius:0.5rem; padding:0.5rem 1rem; font-size:0.75rem; cursor:pointer; border:1px solid #22222a; transition:all .15s; }
+    .btn-ghost:hover { border-color:#6d28d9; color:#fff; }
+    .desc { font-size:0.65rem; color:#94a3b8; margin-top:0.25rem; line-height:1.5; }
   </style>
 </head>
 <body class="min-h-screen">
-<div class="max-w-[1300px] mx-auto p-4 py-8 space-y-6">
+<div class="max-w-[1400px] mx-auto p-4 py-8 space-y-6">
 
   <!-- HEADER -->
   <div class="flex items-center justify-between border-b border-border pb-4">
     <div>
       <h1 class="text-3xl font-black tracking-tight">LMSR <span class="text-adm">Admin</span> Panel</h1>
-      <p class="text-tmuted text-xs font-mono mt-1">Factory · Market Management · Token Distribution</p>
+      <p class="text-tmuted text-xs font-mono mt-1">God Mode · Full Market Control · Factory Management</p>
     </div>
     <div class="flex items-center gap-3">
-      <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-border text-tmuted hover:text-white hover:border-adm transition">
-        ← Market Lobby
-      </a>
+      <a href="index.html" class="btn-ghost text-xs">← Trading Terminal</a>
       <div id="status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-adm/20 text-adm border border-adm/30">● CONNECTING</div>
     </div>
   </div>
 
-  <!-- FACTORY INFO CARDS -->
+  <!-- INFO CARDS -->
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
     <div class="bg-panel border border-border rounded-xl p-4">
-      <div class="text-[10px] text-tmuted uppercase tracking-widest mb-1">Admin</div>
+      <div class="text-[10px] text-tmuted uppercase tracking-widest mb-1">Admin Wallet</div>
       <div id="info-admin" class="font-mono text-xs text-adm truncate">—</div>
+      <div class="text-[10px] text-tmuted mt-1">Balance: <span id="info-admin-bal" class="text-white font-bold">—</span></div>
     </div>
     <div class="bg-panel border border-border rounded-xl p-4">
-      <div class="text-[10px] text-tmuted uppercase tracking-widest mb-1">Factory</div>
+      <div class="text-[10px] text-tmuted uppercase tracking-widest mb-1">Factory Contract</div>
       <div id="info-factory" class="font-mono text-xs truncate">—</div>
+      <div class="text-[10px] text-tmuted mt-1">Deploys all markets</div>
     </div>
     <div class="bg-panel border border-border rounded-xl p-4">
-      <div class="text-[10px] text-tmuted uppercase tracking-widest mb-1">Token</div>
+      <div class="text-[10px] text-tmuted uppercase tracking-widest mb-1">Collateral Token</div>
       <div id="info-token" class="font-mono text-xs truncate">—</div>
+      <div class="text-[10px] text-tmuted mt-1"><span id="info-token-symbol" class="text-blue-400 font-bold">TUSDCE</span> — betting currency</div>
     </div>
     <div class="bg-panel border border-border rounded-xl p-4">
       <div class="text-[10px] text-tmuted uppercase tracking-widest mb-1">Total Markets</div>
       <div id="info-count" class="font-mono text-2xl font-black text-adm">—</div>
+      <div class="text-[10px] text-tmuted mt-1">deployed via factory</div>
     </div>
   </div>
 
   <!-- MAIN GRID -->
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-    <!-- LEFT COL: create market + mint tokens -->
-    <div class="lg:col-span-4 space-y-5">
+    <!-- LEFT COL -->
+    <div class="lg:col-span-4 space-y-4">
 
       <!-- Create Market -->
       <div class="bg-panel border-2 border-adm/40 rounded-xl p-5 glow-adm">
-        <h2 class="text-xs font-black uppercase tracking-widest text-adm mb-4 flex items-center gap-2">
+        <h2 class="text-xs font-black uppercase tracking-widest text-adm mb-1 flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-adm animate-pulse inline-block"></span> Create New Market
         </h2>
+        <p class="desc mb-4">Deploys a new LMSRMarket contract via the factory. The admin's liability amount is locked in the contract as collateral to guarantee payouts.</p>
         <div class="space-y-3">
           <div>
-            <label class="block text-[10px] uppercase text-tmuted font-bold mb-1.5">Question</label>
-            <input id="c-question" type="text" placeholder="Will X happen by Y?"
-              class="w-full bg-bg border border-border rounded-lg px-3 py-2.5 font-mono text-sm outline-none focus:border-adm transition-colors"/>
+            <label class="block text-[10px] uppercase text-tmuted font-bold mb-1">Market Question</label>
+            <input id="c-question" type="text" placeholder="Will X happen by Y?" class="inp"/>
+            <p class="desc">The binary question users will bet YES or NO on.</p>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[10px] uppercase text-tmuted font-bold mb-1.5">Liability (tokens)</label>
-              <input id="c-liability" type="number" value="500" min="1"
-                class="w-full bg-bg border border-border rounded-lg px-3 py-2.5 font-mono text-sm outline-none focus:border-adm transition-colors"/>
+              <label class="block text-[10px] uppercase text-tmuted font-bold mb-1">Admin Liability</label>
+              <div class="relative">
+                <input id="c-liability" type="number" value="500" min="1" class="inp pr-16"/>
+                <span id="liability-unit" class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-adm font-bold">TUSDCE</span>
+              </div>
+              <p class="desc">Deducted from admin wallet. Sets max payout risk and liquidity depth.</p>
             </div>
             <div>
-              <label class="block text-[10px] uppercase text-tmuted font-bold mb-1.5">Fee Rate (%)</label>
-              <input id="c-fee" type="number" value="2" min="0" max="99" step="0.1"
-                class="w-full bg-bg border border-border rounded-lg px-3 py-2.5 font-mono text-sm outline-none focus:border-adm transition-colors"/>
+              <label class="block text-[10px] uppercase text-tmuted font-bold mb-1">Fee Rate</label>
+              <div class="relative">
+                <input id="c-fee" type="number" value="2" min="0" max="99" step="0.1" class="inp pr-6"/>
+                <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-tmuted">%</span>
+              </div>
+              <p class="desc">Cut taken from every buy and sell. Accumulates in the contract.</p>
             </div>
           </div>
-          <button onclick="createMarket()"
-            class="w-full bg-adm hover:opacity-80 text-white font-black py-2.5 rounded-lg transition text-sm">
-            🚀 Deploy Market
-          </button>
+          <button onclick="createMarket()" class="btn-adm w-full py-2.5">🚀 Deploy Market</button>
         </div>
       </div>
 
       <!-- Mint Tokens -->
-      <div class="bg-panel border border-border rounded-xl p-5">
-        <h2 class="text-xs font-black uppercase tracking-widest text-tmuted mb-4 flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-blue-400 inline-block"></span> Mint Test Tokens
+      <div class="tool-card">
+        <h2 class="text-xs font-black uppercase tracking-widest text-blue-400 mb-1 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-blue-400 inline-block"></span> Mint Tokens
         </h2>
-        <div class="space-y-3">
+        <p class="desc mb-3">Creates <span id="mint-token-label" class="font-bold text-white">TUSDCE</span> tokens out of thin air and sends them to an account. <span class="text-yellow-400 font-bold">Local testnet only</span> — on mainnet users must hold real collateral.</p>
+        <div class="space-y-2">
           <div>
-            <label class="block text-[10px] uppercase text-tmuted font-bold mb-1.5">Recipient Address</label>
-            <select id="m-recipient" class="w-full bg-bg border border-border text-white rounded-lg px-3 py-2.5 text-xs font-mono outline-none focus:border-adm">
+            <label class="block text-[10px] uppercase text-tmuted font-bold mb-1">Recipient</label>
+            <select id="m-recipient" class="inp">
               <option value="">Loading accounts…</option>
             </select>
+            <p class="desc">The wallet that will receive the minted tokens.</p>
           </div>
           <div>
-            <label class="block text-[10px] uppercase text-tmuted font-bold mb-1.5">Amount (tokens)</label>
-            <input id="m-amount" type="number" value="1000" min="1"
-              class="w-full bg-bg border border-border rounded-lg px-3 py-2.5 font-mono text-sm outline-none focus:border-adm transition-colors"/>
+            <label class="block text-[10px] uppercase text-tmuted font-bold mb-1">Amount</label>
+            <div class="relative">
+              <input id="m-amount" type="number" value="1000" min="1" class="inp pr-16"/>
+              <span id="mint-unit-label" class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-blue-400 font-bold">TUSDCE</span>
+            </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="mintToSelected()"
-              class="bg-blue-600 hover:opacity-80 text-white font-bold py-2 rounded-lg transition text-xs">
-              Mint to Selected
-            </button>
-            <button onclick="mintToAll()"
-              class="border border-border hover:border-blue-400 text-tmuted hover:text-blue-400 font-bold py-2 rounded-lg transition text-xs">
-              Mint to All
-            </button>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="mintToSelected()" class="btn-adm">Mint to Selected</button>
+            <button onclick="mintToAll()" class="btn-ghost">Mint to All</button>
           </div>
         </div>
       </div>
 
-      <!-- Audit Log -->
-      <div class="bg-panel border border-border rounded-xl">
-        <div class="px-4 py-2.5 border-b border-border flex justify-between items-center">
+      <!-- Token Controls -->
+      <div class="tool-card border border-blue-500/20">
+        <h2 class="text-xs font-black uppercase tracking-widest text-blue-300 mb-1 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-blue-300 inline-block"></span> Token Controls
+        </h2>
+        <p class="desc mb-4">Owner-level controls for the <span id="tc-token-label" class="font-bold text-white">TUSDCE</span> ERC-20 contract itself.</p>
+
+        <div class="space-y-4">
+
+          <!-- Lock / Unlock Minting -->
+          <div class="bg-bg rounded-lg p-3">
+            <div class="text-[10px] font-black uppercase text-tmuted mb-1">Public Minting</div>
+            <p class="desc mb-2">When locked, only the token owner can call mintTo(). Public mint() calls will revert. Use this before going to mainnet.</p>
+            <div class="flex items-center gap-2">
+              <div id="mint-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/15 text-green-400 border border-green-500/30">● OPEN</div>
+              <div class="flex gap-2 ml-auto">
+                <button onclick="tokenSetMintOpen(true)"  class="btn-ghost text-[10px] py-1 px-3">Unlock</button>
+                <button onclick="tokenSetMintOpen(false)" class="btn-red   text-[10px] py-1 px-3">Lock</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Burn Tokens -->
+          <div class="bg-bg rounded-lg p-3">
+            <div class="text-[10px] font-black uppercase text-tmuted mb-1">Burn Tokens</div>
+            <p class="desc mb-2">Permanently destroys tokens from a selected account's balance. The account must have approved this action, or you must be acting as that account.</p>
+            <div class="flex gap-2 items-center">
+              <select id="tc-burn-from" class="inp flex-1 text-[11px]">
+                <option value="">Select account…</option>
+              </select>
+              <div class="relative">
+                <input id="tc-burn-amt" type="number" placeholder="Amount" class="inp w-28 pr-14"/>
+                <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-tmuted font-bold">TUSDCE</span>
+              </div>
+              <button onclick="tokenBurn()" class="btn-red">Burn</button>
+            </div>
+          </div>
+
+          <!-- Transfer Token Ownership -->
+          <div class="bg-bg rounded-lg p-3">
+            <div class="text-[10px] font-black uppercase text-tmuted mb-1">Transfer Token Ownership</div>
+            <p class="desc mb-2">Transfers the owner role of the ERC-20 contract to a new address. The new owner will control minting and token settings. This is irreversible.</p>
+            <div class="flex gap-2">
+              <input id="tc-new-owner" type="text" placeholder="New owner address (0x…)" class="inp flex-1"/>
+              <button onclick="tokenTransferOwnership()" class="btn-red">Transfer</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Log -->
+      <div class="bg-panel border border-border rounded-xl overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-border flex justify-between items-center bg-bg">
           <span class="text-[10px] font-mono text-tmuted tracking-widest flex items-center gap-2">
-            <span id="log-dot" class="w-1.5 h-1.5 rounded-full bg-adm animate-pulse inline-block"></span> ADMIN_LOG
+            <span class="w-1.5 h-1.5 rounded-full bg-adm animate-pulse inline-block"></span> ADMIN LOG
           </span>
           <button onclick="clearLog()" class="text-[10px] text-tmuted hover:text-white">clear</button>
         </div>
-        <div id="log-box" class="h-48 p-3 bg-[#010101] overflow-y-auto scrollbar-hide font-mono text-[10px] leading-relaxed space-y-1">
-          <div class="text-tmuted italic opacity-50 text-center mt-4">Awaiting connection…</div>
+        <div id="log-box" class="h-52 p-3 bg-[#010101] overflow-y-auto scrollbar-hide font-mono text-[10px] leading-relaxed space-y-1">
+          <div class="text-tmuted italic opacity-50 text-center mt-6">Awaiting connection…</div>
         </div>
       </div>
     </div>
 
-    <!-- RIGHT COL: markets table -->
-    <div class="lg:col-span-8">
+    <!-- RIGHT COL -->
+    <div class="lg:col-span-8 space-y-4">
+
+      <!-- Markets List -->
       <div class="bg-panel border border-border rounded-xl overflow-hidden">
         <div class="px-5 py-3.5 border-b border-border flex items-center justify-between">
           <h2 class="text-xs font-black uppercase tracking-widest text-tmuted flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-adm inline-block"></span> All Markets
           </h2>
-          <button onclick="refreshMarkets()" class="text-[10px] text-tmuted hover:text-white font-mono transition">↻ refresh</button>
+          <button onclick="refreshMarkets()" class="text-[10px] text-tmuted hover:text-white font-mono">↻ refresh</button>
         </div>
         <div id="markets-list" class="divide-y divide-border">
           <div class="p-8 text-center text-tmuted text-sm italic">Loading markets…</div>
         </div>
       </div>
+
+      <!-- GOD MODE TOOLS -->
+      <div class="bg-panel border-2 border-no/30 rounded-xl overflow-hidden glow-red">
+        <div class="px-5 py-3.5 border-b border-no/20 bg-no/5 flex items-center gap-3">
+          <span class="text-lg">⚡</span>
+          <div>
+            <h2 class="text-xs font-black uppercase tracking-widest text-no">God Mode Controls</h2>
+            <p class="text-[10px] text-tmuted mt-0.5">Direct contract manipulation. Select a market first, then use any tool below.</p>
+          </div>
+        </div>
+
+        <!-- Market Selector for God Mode -->
+        <div class="px-5 py-3 border-b border-border bg-bg/50">
+          <label class="block text-[10px] uppercase text-tmuted font-bold mb-1.5">Target Market</label>
+          <select id="gm-market" class="inp">
+            <option value="">— select a market —</option>
+          </select>
+          <p class="desc">All god mode actions below will apply to this market.</p>
+        </div>
+
+        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          <!-- Pause / Unpause -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-yellow-400 text-sm">⏸</span>
+              <span class="text-xs font-black text-yellow-400 uppercase tracking-wide">Pause / Unpause</span>
+            </div>
+            <p class="desc mb-3">Halts all trading immediately without resolving the market. Users cannot buy or sell while paused. Use this to freeze the market during an incident or investigation.</p>
+            <div class="flex gap-2">
+              <button onclick="godMode('setPaused', [true])"  class="btn-red flex-1">⏸ Pause</button>
+              <button onclick="godMode('setPaused', [false])" class="btn-ghost flex-1">▶ Unpause</button>
+            </div>
+          </div>
+
+          <!-- Update Fee Rate -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-adm text-sm">%</span>
+              <span class="text-xs font-black text-adm uppercase tracking-wide">Update Fee Rate</span>
+            </div>
+            <p class="desc mb-3">Changes the fee percentage charged on every trade. Takes effect immediately on the next transaction. Does not affect already-open positions.</p>
+            <div class="flex gap-2 items-center">
+              <div class="relative flex-1">
+                <input id="gm-fee" type="number" value="2" min="0" max="99" step="0.1" class="inp pr-6"/>
+                <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-tmuted">%</span>
+              </div>
+              <button onclick="godSetFee()" class="btn-adm">Set Fee</button>
+            </div>
+          </div>
+
+          <!-- Update Liquidity (b) -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-blue-400 text-sm">💧</span>
+              <span class="text-xs font-black text-blue-400 uppercase tracking-wide">Set Liquidity Parameter (b)</span>
+            </div>
+            <p class="desc mb-3">Directly sets the LMSR liquidity parameter <code class="text-white">b</code>. A higher b means shallower price impact per trade (more liquid). A lower b means sharper price moves. This resets the price curve shape.</p>
+            <div class="flex gap-2 items-center">
+              <input id="gm-b" type="number" placeholder="e.g. 721 (WAD units)" class="inp flex-1"/>
+              <button onclick="godSetB()" class="btn-adm">Set b</button>
+            </div>
+          </div>
+
+          <!-- Update Question -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-tmuted text-sm">✏️</span>
+              <span class="text-xs font-black text-tmuted uppercase tracking-wide">Edit Question</span>
+            </div>
+            <p class="desc mb-3">Updates the market question string stored on-chain. Use this to fix typos or clarify wording. Does not affect prices or positions.</p>
+            <div class="space-y-2">
+              <input id="gm-question" type="text" placeholder="New question text…" class="inp"/>
+              <button onclick="godSetQuestion()" class="btn-adm w-full">Update Question</button>
+            </div>
+          </div>
+
+          <!-- Drain Liquidity -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-no text-sm">🚰</span>
+              <span class="text-xs font-black text-no uppercase tracking-wide">Drain Liquidity</span>
+            </div>
+            <p class="desc mb-3">Pulls tokens directly out of the market pool. Leave amount empty to drain everything. The destination can be any wallet. Warning: draining too much will make it impossible for winners to redeem.</p>
+            <div class="space-y-2">
+              <input id="gm-drain-to" type="text" placeholder="Destination address (0x…)" class="inp"/>
+              <div class="flex gap-2">
+                <input id="gm-drain-amt" type="number" placeholder="Amount (blank = all)" class="inp flex-1"/>
+                <button onclick="godDrain()" class="btn-red">Drain</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inject Liquidity -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-yes text-sm">💉</span>
+              <span class="text-xs font-black text-yes uppercase tracking-wide">Inject Liquidity</span>
+            </div>
+            <p class="desc mb-3">Deposits additional tokens into the market pool from the admin wallet. Increases the pool's ability to pay out winners. Admin must have sufficient balance.</p>
+            <div class="flex gap-2 items-center">
+              <div class="relative flex-1">
+                <input id="gm-inject-amt" type="number" placeholder="Amount" class="inp pr-16"/>
+                <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-yes font-bold">TUSDCE</span>
+              </div>
+              <button onclick="godInject()" class="btn-adm">Inject</button>
+            </div>
+          </div>
+
+          <!-- Override Position -->
+          <div class="tool-card md:col-span-2">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-yellow-400 text-sm">🔧</span>
+              <span class="text-xs font-black text-yellow-400 uppercase tracking-wide">Override User Position</span>
+            </div>
+            <p class="desc mb-3">Directly sets a user's YES/NO share counts and their recorded cost basis. Use this to correct a bad state, issue a refund, or manually adjust a position. All values are in whole tokens (not WAD).</p>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+              <input id="gm-pos-user"     type="text"   placeholder="User address (0x…)"  class="inp md:col-span-2"/>
+              <input id="gm-pos-yes"      type="number" placeholder="YES shares"           class="inp" value="0"/>
+              <input id="gm-pos-no"       type="number" placeholder="NO shares"            class="inp" value="0"/>
+              <button onclick="godOverridePosition()" class="btn-red">Override</button>
+            </div>
+          </div>
+
+          <!-- Set Quantities -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-adm text-sm">⚖️</span>
+              <span class="text-xs font-black text-adm uppercase tracking-wide">Set Price Quantities</span>
+            </div>
+            <p class="desc mb-3">Directly sets qYes and qNo — the share quantities that determine the current price. This resets the price curve to any point you want. Use to manually set YES price to a specific value.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="desc mb-1 block">qYes (WAD)</label>
+                <input id="gm-qyes" type="number" placeholder="0" class="inp"/>
+              </div>
+              <div>
+                <label class="desc mb-1 block">qNo (WAD)</label>
+                <input id="gm-qno" type="number" placeholder="0" class="inp"/>
+              </div>
+            </div>
+            <button onclick="godSetQuantities()" class="btn-adm w-full mt-2">Set Quantities</button>
+          </div>
+
+          <!-- Withdraw Fees -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-adm text-sm">💰</span>
+              <span class="text-xs font-black text-adm uppercase tracking-wide">Withdraw Fees</span>
+            </div>
+            <p class="desc mb-3">Pulls all accumulated protocol fees out of the contract and sends them to any address. Fees are collected from every buy and sell at the configured fee rate.</p>
+            <div class="flex gap-2">
+              <input id="gm-fee-to" type="text" placeholder="Destination address (0x…)" class="inp flex-1"/>
+              <button onclick="godWithdrawFees()" class="btn-adm">Withdraw</button>
+            </div>
+          </div>
+
+          <!-- Transfer Admin -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-no text-sm">👑</span>
+              <span class="text-xs font-black text-no uppercase tracking-wide">Transfer Admin Rights</span>
+            </div>
+            <p class="desc mb-3">Transfers full admin ownership of the market to a new address. The current admin loses all control immediately. This is irreversible — double-check the address.</p>
+            <div class="flex gap-2">
+              <input id="gm-new-admin" type="text" placeholder="New admin address (0x…)" class="inp flex-1"/>
+              <button onclick="godTransferAdmin()" class="btn-red">Transfer</button>
+            </div>
+          </div>
+
+          <!-- Emergency Withdraw -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-no text-sm">🚨</span>
+              <span class="text-xs font-black text-no uppercase tracking-wide">Emergency Withdraw</span>
+            </div>
+            <p class="desc mb-3">Pulls any ERC-20 token out of the contract — including non-collateral tokens that may have been sent by mistake. Leave amount blank to withdraw full balance of that token.</p>
+            <div class="space-y-2">
+              <input id="gm-ew-token" type="text" placeholder="Token address (0x…)" class="inp"/>
+              <input id="gm-ew-to"    type="text" placeholder="Destination address (0x…)" class="inp"/>
+              <div class="flex gap-2">
+                <input id="gm-ew-amt" type="number" placeholder="Amount (blank = all)" class="inp flex-1"/>
+                <button onclick="godEmergencyWithdraw()" class="btn-red">Withdraw</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resolve Market -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-sm">⚖️</span>
+              <span class="text-xs font-black uppercase tracking-wide">Resolve Market</span>
+            </div>
+            <p class="desc mb-3">Permanently closes the market with a YES or NO outcome. After resolution, winners can redeem 1 token per winning share. This action cannot be undone.</p>
+            <div class="flex gap-2">
+              <button onclick="godResolve(true)"  class="flex-1 bg-yes/20 hover:bg-yes/30 border border-yes/40 text-yes text-xs font-black py-2 rounded-lg transition">Resolve YES</button>
+              <button onclick="godResolve(false)" class="flex-1 bg-no/20  hover:bg-no/30  border border-no/40  text-no  text-xs font-black py-2 rounded-lg transition">Resolve NO</button>
+            </div>
+          </div>
+
+          <!-- Admin Withdraw -->
+          <div class="tool-card">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-adm text-sm">🏦</span>
+              <span class="text-xs font-black text-adm uppercase tracking-wide">Admin Withdraw (Post-Resolution)</span>
+            </div>
+            <p class="desc mb-3">After the market is resolved and all winners have redeemed, the admin can pull the remaining balance. This includes the original liability deposit plus any profit.</p>
+            <button onclick="godAdminWithdraw()" class="btn-adm w-full">Withdraw Remaining Balance</button>
+          </div>
+
+        </div>
+      </div>
     </div>
   </div>
 </div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  ADMIN PANEL
+// ═══════════════════════════════════════════════════════════
+
+let provider, signers = [], adminSigner;
+let factoryContract, tokenContract;
+let cfg = {};
+const WAD = BigInt("1000000000000000000");
+let TOKEN_UNIT = BigInt("1000000000000000000");
+
+// ── Boot ─────────────────────────────────────────────────────
+window.addEventListener('load', async () => {
+  try {
+    const res = await fetch('config.json');
+    if (!res.ok) throw new Error('config.json not found');
+    cfg = await res.json();
+    await connect();
+  } catch(e) {
+    log('❌ ' + e.message + ' — run "npm start" first.', 'text-red-400');
+    setBadge('ERROR', 'bg-red-900/30 text-red-400 border-red-500/30');
+  }
+});
+
+async function connect() {
+  provider = new ethers.JsonRpcProvider('http://127.0.0.1:8545');
+  signers = await Promise.all(
+    Object.entries(cfg.accounts).map(async ([name, addr]) => ({
+      name, addr, signer: await provider.getSigner(addr)
+    }))
+  );
+  adminSigner = signers[0].signer;
+
+  factoryContract = new ethers.Contract(cfg.factoryAddress, cfg.factoryABI, adminSigner);
+  tokenContract   = new ethers.Contract(cfg.tokenAddress,   cfg.tokenABI,  adminSigner);
+  TOKEN_UNIT = BigInt(10 ** (cfg.tokenDecimals || 18));
+  const sym = cfg.tokenSymbol || 'TUSDCE';
+
+  document.querySelectorAll('#liability-unit,#mint-unit-label,#mint-token-label,#info-token-symbol,#tc-token-label')
+    .forEach(el => { if (el) el.textContent = sym; });
+
+  const sel = document.getElementById('m-recipient');
+  sel.innerHTML = signers.map(s =>
+    `<option value="${s.addr}">${s.name} — ${s.addr.slice(0,8)}…${s.addr.slice(-6)}</option>`
+  ).join('');
+
+  // Populate burn-from dropdown with same accounts
+  const burnSel = document.getElementById('tc-burn-from');
+  burnSel.innerHTML = signers.map(s =>
+    `<option value="${s.addr}">${s.name} — ${s.addr.slice(0,8)}…${s.addr.slice(-6)}</option>`
+  ).join('');
+
+  const adminBal = await tokenContract.balanceOf(signers[0].addr);
+  document.getElementById('info-admin').textContent     = signers[0].addr;
+  document.getElementById('info-admin-bal').textContent = fmt(adminBal) + ' ' + sym;
+  document.getElementById('info-factory').textContent   = cfg.factoryAddress;
+  document.getElementById('info-token').textContent     = cfg.tokenAddress;
+
+  await refreshMarkets();
+  await refreshMintStatus();
+  setBadge('CONNECTED', 'bg-adm/20 text-adm border-adm/30');
+  log('✅ Connected to Hardhat node', 'text-green-400');
+}
+
+// ── Create Market ─────────────────────────────────────────────
+async function createMarket() {
+  const question  = document.getElementById('c-question').value.trim();
+  const liability = parseFloat(document.getElementById('c-liability').value);
+  const fee       = parseFloat(document.getElementById('c-fee').value);
+  if (!question)            return alert('Enter a question');
+  if (liability <= 0)       return alert('Liability must be > 0');
+  if (fee < 0 || fee >= 100) return alert('Fee must be 0–99%');
+  try {
+    log('🚀 Deploying market: "' + question + '"…', 'text-adm');
+    const tx = await factoryContract.createMarket(
+      question,
+      ethers.parseEther(liability.toString()),
+      ethers.parseEther((fee / 100).toString())
+    );
+    const receipt = await tx.wait();
+    log('✅ Market deployed — tx: ' + receipt.hash.slice(0,14) + '…', 'text-green-400');
+    await refreshMarkets();
+  } catch(e) { log('❌ ' + (e.reason || e.message), 'text-red-400'); }
+}
+
+// ── Mint Tokens ───────────────────────────────────────────────
+async function mintToSelected() {
+  const to     = document.getElementById('m-recipient').value;
+  const amount = parseFloat(document.getElementById('m-amount').value);
+  if (!to || amount <= 0) return alert('Select recipient and enter amount');
+  try {
+    log('🪙 Minting ' + amount + ' ' + (cfg.tokenSymbol||'TUSDCE') + ' to ' + to.slice(0,10) + '…', 'text-tmuted');
+    const tx = await factoryContract.mintTokens(to, ethers.parseEther(amount.toString()));
+    await tx.wait();
+    log('✅ Minted ' + amount + ' ' + (cfg.tokenSymbol||'TUSDCE'), 'text-green-400');
+  } catch(e) { log('❌ ' + (e.reason || e.message), 'text-red-400'); }
+}
+
+async function mintToAll() {
+  const amount = parseFloat(document.getElementById('m-amount').value);
+  if (amount <= 0) return alert('Enter amount');
+  try {
+    const addrs = signers.map(s => s.addr);
+    log('🪙 Minting ' + amount + ' to all ' + addrs.length + ' accounts…', 'text-tmuted');
+    const tx = await factoryContract.batchMint(addrs, ethers.parseEther(amount.toString()));
+    await tx.wait();
+    log('✅ Batch minted ' + amount + ' ' + (cfg.tokenSymbol||'TUSDCE') + ' to all accounts', 'text-green-400');
+  } catch(e) { log('❌ ' + (e.reason || e.message), 'text-red-400'); }
+}
+
+// ── Markets Table ─────────────────────────────────────────────
+async function refreshMarkets() {
+  const list = document.getElementById('markets-list');
+  const gmSel = document.getElementById('gm-market');
+  try {
+    const markets = await factoryContract.getAllMarkets();
+    document.getElementById('info-count').textContent = markets.length;
+
+    if (markets.length === 0) {
+      list.innerHTML = '<div class="p-8 text-center text-tmuted text-sm italic">No markets yet. Create one above.</div>';
+      gmSel.innerHTML = '<option value="">— no markets —</option>';
+      return;
+    }
+
+    const rows = await Promise.all(markets.map(async (m, i) => {
+      const mc = new ethers.Contract(m.addr, cfg.marketABI, provider);
+      const [status, pYes, pNo, tvl, fees, txc] = await Promise.all([
+        mc.status(), mc.priceYes(), mc.priceNo(), mc.poolTVL(), mc.adminVaultFees(), mc.txCount(),
+      ]);
+      return { ...m, status: Number(status), pYes, pNo, tvl, fees, txc, index: i };
+    }));
+
+    // Update god mode market selector
+    gmSel.innerHTML = rows.map(m =>
+      `<option value="${m.addr}">${m.index+1}. ${m.question.slice(0,50)}${m.question.length>50?'…':''}</option>`
+    ).join('');
+
+    const sym  = cfg.tokenSymbol || 'TUSDCE';
+    const unit = Number(TOKEN_UNIT);
+    const statusLabels = ['ACTIVE', 'PAUSED', 'RESOLVED YES', 'RESOLVED NO'];
+    const statusCls    = ['status-active','status-paused','status-yes','status-no'];
+
+    list.innerHTML = rows.map(m => {
+      const pY   = (Number(m.pYes) / 1e18 * 100).toFixed(1);
+      const pN   = (Number(m.pNo)  / 1e18 * 100).toFixed(1);
+      const tvl  = (Number(m.tvl)  / unit).toFixed(1);
+      const fees = (Number(m.fees) / unit).toFixed(2);
+      const liab = (Number(m.liability) / unit).toFixed(0);
+      const fee  = (Number(m.feeRate)   / 1e16).toFixed(1);
+      const date = new Date(Number(m.createdAt) * 1000).toLocaleDateString();
+      const sl   = statusLabels[m.status] || 'UNKNOWN';
+      const sc   = statusCls[m.status]    || 'status-active';
+      return `
+      <div class="p-4 hover:bg-card transition">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-sm truncate">${m.question}</div>
+            <div class="font-mono text-[10px] text-tmuted mt-0.5">${m.addr}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${sc} shrink-0">${sl}</span>
+        </div>
+        <div class="grid grid-cols-4 gap-2 text-[10px] font-mono mb-3">
+          <div class="bg-bg rounded-lg p-2"><div class="text-tmuted mb-0.5">YES</div><div class="text-yes font-bold">${pY}%</div></div>
+          <div class="bg-bg rounded-lg p-2"><div class="text-tmuted mb-0.5">NO</div><div class="text-no font-bold">${pN}%</div></div>
+          <div class="bg-bg rounded-lg p-2"><div class="text-tmuted mb-0.5">TVL</div><div class="font-bold">${tvl} ${sym}</div></div>
+          <div class="bg-bg rounded-lg p-2"><div class="text-tmuted mb-0.5">Fees</div><div class="text-adm font-bold">${fees} ${sym}</div></div>
+        </div>
+        <div class="text-[10px] text-tmuted font-mono">
+          Liability: ${liab} ${sym} · Fee: ${fee}% · Txs: ${m.txc} · Created: ${date}
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    list.innerHTML = '<div class="p-8 text-center text-red-400 text-sm">' + e.message + '</div>';
+  }
+}
+
+// ── God Mode Helpers ──────────────────────────────────────────
+function getTargetMarket() {
+  const addr = document.getElementById('gm-market').value;
+  if (!addr) { alert('Select a target market first'); return null; }
+  return new ethers.Contract(addr, cfg.marketABI, adminSigner);
+}
+
+async function godMode(fn, args) {
+  const mc = getTargetMarket();
+  if (!mc) return;
+  try {
+    log('⚡ Calling ' + fn + '…', 'text-yellow-400');
+    const tx = await mc[fn](...args);
+    await tx.wait();
+    log('✅ ' + fn + ' executed', 'text-green-400');
+    await refreshMarkets();
+  } catch(e) { log('❌ ' + (e.reason || e.message), 'text-red-400'); }
+}
+
+async function godSetFee() {
+  const fee = parseFloat(document.getElementById('gm-fee').value);
+  if (isNaN(fee) || fee < 0 || fee >= 100) return alert('Fee must be 0–99%');
+  await godMode('setFeeRate', [ethers.parseEther((fee/100).toString())]);
+}
+
+async function godSetB() {
+  const b = parseFloat(document.getElementById('gm-b').value);
+  if (!b || b <= 0) return alert('Enter a valid b value');
+  await godMode('setB', [ethers.parseEther(b.toString())]);
+}
+
+async function godSetQuestion() {
+  const q = document.getElementById('gm-question').value.trim();
+  if (!q) return alert('Enter a question');
+  await godMode('setQuestion', [q]);
+}
+
+async function godDrain() {
+  const to  = document.getElementById('gm-drain-to').value.trim();
+  const amt = document.getElementById('gm-drain-amt').value;
+  if (!to) return alert('Enter destination address');
+  const amount = amt ? ethers.parseEther(amt) : 0n;
+  if (!confirm('Drain liquidity from market? This may prevent winners from redeeming.')) return;
+  await godMode('drainLiquidity', [to, amount]);
+}
+
+async function godInject() {
+  const mc = getTargetMarket();
+  if (!mc) return;
+  const amt = parseFloat(document.getElementById('gm-inject-amt').value);
+  if (!amt || amt <= 0) return alert('Enter amount');
+  try {
+    log('💉 Approving + injecting ' + amt + ' ' + (cfg.tokenSymbol||'TUSDCE') + '…', 'text-tmuted');
+    const marketAddr = await mc.getAddress();
+    const approveTx = await tokenContract.approve(marketAddr, ethers.parseEther(amt.toString()));
+    await approveTx.wait();
+    const tx = await mc.injectLiquidity(ethers.parseEther(amt.toString()));
+    await tx.wait();
+    log('✅ Injected ' + amt + ' ' + (cfg.tokenSymbol||'TUSDCE'), 'text-green-400');
+    await refreshMarkets();
+  } catch(e) { log('❌ ' + (e.reason || e.message), 'text-red-400'); }
+}
+
+async function godOverridePosition() {
+  const user = document.getElementById('gm-pos-user').value.trim();
+  const yes  = parseFloat(document.getElementById('gm-pos-yes').value) || 0;
+  const no   = parseFloat(document.getElementById('gm-pos-no').value)  || 0;
+  if (!user) return alert('Enter user address');
+  if (!confirm(`Override position for ${user}?\nYES: ${yes}, NO: ${no}`)) return;
+  const yWAD = ethers.parseEther(yes.toString());
+  const nWAD = ethers.parseEther(no.toString());
+  await godMode('overridePosition', [user, yWAD, nWAD, 0n, 0n]);
+}
+
+async function godSetQuantities() {
+  const qy = parseFloat(document.getElementById('gm-qyes').value) || 0;
+  const qn = parseFloat(document.getElementById('gm-qno').value)  || 0;
+  await godMode('setQuantities', [ethers.parseEther(qy.toString()), ethers.parseEther(qn.toString())]);
+}
+
+async function godWithdrawFees() {
+  const to = document.getElementById('gm-fee-to').value.trim();
+  if (!to) return alert('Enter destination address');
+  await godMode('withdrawFees', [to]);
+}
+
+async function godTransferAdmin() {
+  const newAdmin = document.getElementById('gm-new-admin').value.trim();
+  if (!newAdmin) return alert('Enter new admin address');
+  if (!confirm(`Transfer admin rights to ${newAdmin}?\nYou will lose all control of this market.`)) return;
+  await godMode('transferAdmin', [newAdmin]);
+}
+
+async function godEmergencyWithdraw() {
+  const tokenAddr = document.getElementById('gm-ew-token').value.trim();
+  const to        = document.getElementById('gm-ew-to').value.trim();
+  const amt       = document.getElementById('gm-ew-amt').value;
+  if (!tokenAddr || !to) return alert('Enter token address and destination');
+  const amount = amt ? ethers.parseEther(amt) : 0n;
+  await godMode('emergencyWithdraw', [tokenAddr, to, amount]);
+}
+
+async function godResolve(resolveYes) {
+  const label = resolveYes ? 'YES' : 'NO';
+  if (!confirm(`Resolve market as ${label}? This cannot be undone.`)) return;
+  await godMode('resolveMarket', [resolveYes]);
+}
+
+async function godAdminWithdraw() {
+  await godMode('adminWithdraw', []);
+}
+
+// ── Token Controls ────────────────────────────────────────────
+async function refreshMintStatus() {
+  try {
+    const open = await tokenContract.mintOpen();
+    const el   = document.getElementById('mint-status');
+    if (open) {
+      el.textContent = '● OPEN';
+      el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/15 text-green-400 border border-green-500/30';
+    } else {
+      el.textContent = '● LOCKED';
+      el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30';
+    }
+  } catch(e) {}
+}
+
+async function tokenSetMintOpen(open) {
+  const label = open ? 'unlock' : 'lock';
+  if (!confirm(`${open ? 'Unlock' : 'Lock'} public minting?`)) return;
+  try {
+    log(`🔒 ${open ? 'Unlocking' : 'Locking'} public minting…`, 'text-tmuted');
+    const tx = await tokenContract.setMintOpen(open);
+    await tx.wait();
+    log(`✅ Public minting ${open ? 'unlocked' : 'locked'}`, 'text-green-400');
+    await refreshMintStatus();
+  } catch(e) { log('❌ ' + (e.reason || e.message), 'text-red-400'); }
+}
+
+async function tokenBurn() {
+  const fromAddr = document.getElementById('tc-burn-from').value;
+  const amount   = parseFloat(document.getElementById('tc-burn-amt').value);
+  if (!fromAddr || !amount || amount <= 0) return alert('Select account and enter amount');
+  if (!confirm(`Burn ${amount} ${cfg.tokenSymbol||'TUSDCE'} from ${fromAddr.slice(0,10)}…?`)) return;
+  try {
+    log(`🔥 Burning ${amount} ${cfg.tokenSymbol||'TUSDCE'} from ${fromAddr.slice(0,10)}…`, 'text-tmuted');
+    // burn() burns from msg.sender — so we connect as that signer
+    const signer = signers.find(s => s.addr.toLowerCase() === fromAddr.toLowerCase());
+    if (!signer) return alert('Account not found in local signers');
+    const tc = tokenContract.connect(signer.signer);
+    const tx = await tc.burn(ethers.parseEther(amount.toString()));
+    await tx.wait();
+    log(`✅ Burned ${amount} ${cfg.tokenSymbol||'TUSDCE'}`, 'text-green-400');
+    const bal = await tokenContract.balanceOf(signers[0].addr);
+    document.getElementById('info-admin-bal').textContent = fmt(bal) + ' ' + (cfg.tokenSymbol||'TUSDCE');
+  } catch(e) { log('❌ ' + (e.reason || e.message), 'text-red-400'); }
+}
+
+async function tokenTransferOwnership() {
+  const newOwner = document.getElementById('tc-new-owner').value.trim();
+  if (!newOwner) return alert('Enter new owner address');
+  if (!confirm(`Transfer token ownership to ${newOwner}?\nYou will lose owner privileges on the ERC-20.`)) return;
+  try {
+    log('👑 Transferring token ownership…', 'text-tmuted');
+    const tx = await tokenContract.transferOwnership(newOwner);
+    await tx.wait();
+    log('✅ Token ownership transferred to ' + newOwner.slice(0,10) + '…', 'text-green-400');
+  } catch(e) { log('❌ ' + (e.reason || e.message), 'text-red-400'); }
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function fmt(val, decimals = 2) {
+  return (Number(val) / Number(TOKEN_UNIT)).toFixed(decimals);
+}
+
+function log(msg, cls = 'text-tmuted') {
+  const box = document.getElementById('log-box');
+  const placeholder = box.querySelector('.italic');
+  if (placeholder) placeholder.remove();
+  const div = document.createElement('div');
+  const ts  = new Date().toLocaleTimeString();
+  div.innerHTML = `<span class="opacity-30">[${ts}]</span> <span class="${cls}">${msg}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearLog() {
+  document.getElementById('log-box').innerHTML =
+    '<div class="text-tmuted italic opacity-50 text-center mt-6">Log cleared</div>';
+}
+
+function setBadge(text, cls) {
+  const el = document.getElementById('status-badge');
+  el.textContent = '● ' + text;
+  el.className = 'px-3 py-1 rounded-full text-xs font-bold ' + cls;
+}
+</script>
+</body>
+</html>

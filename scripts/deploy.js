@@ -1,61 +1,69 @@
-const { ethers } = require("hardhat");
-const fs = require("fs");
+const { ethers, artifacts } = require("hardhat");
+const fs   = require("fs");
 const path = require("path");
 
 async function main() {
   const [admin, alice, bob, charlie] = await ethers.getSigners();
   console.log("\n🚀 Deploying with admin:", admin.address);
 
-  // ── 1. Deploy MockToken ──────────────────────────────────────────
-  const Token = await ethers.getContractFactory("MockToken");
-  const token = await Token.deploy();
-  await token.waitForDeployment();
-  console.log("✅ MockToken deployed:", await token.getAddress());
+  // ── 1. Deploy LMSRFactory ────────────────────────────────────────
+  // Factory constructor also deploys MockToken internally.
+  const Factory = await ethers.getContractFactory("LMSRFactory");
+  const factory = await Factory.connect(admin).deploy();
+  await factory.waitForDeployment();
+  const factoryAddr = await factory.getAddress();
+  console.log("✅ LMSRFactory deployed:", factoryAddr);
 
-  // ── 2. Mint tokens for all accounts ─────────────────────────────
-  const mint = ethers.parseEther("10000");
+  // ── 2. Get the token address from factory ────────────────────────
+  const tokenAddr = await factory.token();
+  console.log("✅ tUSDC.e (via factory):", tokenAddr);
+
+  // ── 3. Mint test tokens to all accounts ─────────────────────────
+  const mintAmt = ethers.parseEther("10000");
   for (const signer of [admin, alice, bob, charlie]) {
-    await token.connect(signer).mint(mint);
+    await factory.mintTokens(signer.address, mintAmt);
   }
-  console.log("✅ Minted 10,000 tokens to all 4 accounts");
+  console.log("✅ Minted 10,000 TUSDCE to all 4 accounts");
 
-  // ── 3. Deploy LMSRMarket ─────────────────────────────────────────
-  const liability = ethers.parseEther("500");   // $500 max risk
+  // ── 4. Create a sample market ────────────────────────────────────
+  const liability = ethers.parseEther("500");   // 500 TUSDCE max risk
   const feeRate   = ethers.parseEther("0.02");  // 2% fee
   const question  = "Will SpaceX reach Mars by 2028?";
 
-  // Pre-compute the market address BEFORE sending the approve tx.
-  // The approve tx will consume nonce N, so the deploy tx uses nonce N+1.
-  const Market = await ethers.getContractFactory("LMSRMarket");
-  const currentNonce = await ethers.provider.getTransactionCount(admin.address);
-  const marketAddr = ethers.getCreateAddress({
-    from: admin.address,
-    nonce: currentNonce + 1   // deploy tx is one nonce after the approve tx
-  });
-  await token.connect(admin).approve(marketAddr, liability);
+  const tx = await factory.connect(admin).createMarket(question, liability, feeRate);
+  const receipt = await tx.wait();
 
-  const market = await Market.connect(admin).deploy(
-    await token.getAddress(),
-    liability,
-    feeRate,
-    question
-  );
-  await market.waitForDeployment();
-  console.log("✅ LMSRMarket deployed:", await market.getAddress());
+  // Parse MarketCreated event to get market address
+  const factoryArtifact = await artifacts.readArtifact("LMSRFactory");
+  const iface = new ethers.Interface(factoryArtifact.abi);
+  let marketAddr;
+  for (const log of receipt.logs) {
+    try {
+      const parsed = iface.parseLog(log);
+      if (parsed.name === "MarketCreated") {
+        marketAddr = parsed.args.market;
+        break;
+      }
+    } catch {}
+  }
+  console.log("✅ Sample market created:", marketAddr);
 
-  // ── 4. Save addresses + ABI to frontend/ ────────────────────────
+  // ── 5. Save config to frontend/ ──────────────────────────────────
   const outDir = path.join(__dirname, "../frontend");
   if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
 
-  // Get ABIs from artifacts
-  const tokenArtifact  = await artifacts.readArtifact("MockToken");
-  const marketArtifact = await artifacts.readArtifact("LMSRMarket");
+  const tokenArtifact   = await artifacts.readArtifact("MockToken");
+  const marketArtifact  = await artifacts.readArtifact("LMSRMarket");
+  const factoryArtifact2 = await artifacts.readArtifact("LMSRFactory");
 
   const config = {
-    tokenAddress:  await token.getAddress(),
-    marketAddress: await market.getAddress(),
-    tokenABI:      tokenArtifact.abi,
-    marketABI:     marketArtifact.abi,
+    factoryAddress: factoryAddr,
+    tokenAddress:   tokenAddr,
+    tokenDecimals:  18,
+    tokenSymbol:    "TUSDCE",
+    tokenABI:       tokenArtifact.abi,
+    marketABI:      marketArtifact.abi,
+    factoryABI:     factoryArtifact2.abi,
     accounts: {
       admin:   admin.address,
       alice:   alice.address,
@@ -71,13 +79,14 @@ async function main() {
 
   console.log("\n✅ config.json written to frontend/");
   console.log("\n📋 Summary:");
-  console.log("   Token:   ", config.tokenAddress);
-  console.log("   Market:  ", config.marketAddress);
+  console.log("   Factory: ", factoryAddr);
+  console.log("   Token:   ", tokenAddr);
+  console.log("   Market:  ", marketAddr);
   console.log("   Admin:   ", admin.address);
   console.log("   Alice:   ", alice.address);
   console.log("   Bob:     ", bob.address);
   console.log("   Charlie: ", charlie.address);
-  console.log("\n🌐 Open frontend/index.html in your browser to start trading!\n");
+  console.log("\n🌐 Run: npm run serve  →  open http://localhost:3000\n");
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
